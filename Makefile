@@ -2,7 +2,7 @@
 
 PY := .venv/bin/python
 
-.PHONY: etl test artifact artifacts-validate web-build
+.PHONY: etl test artifact artifacts-validate web-build ci-local
 
 etl:              ## пересборка данных: web/public/data/
 	$(PY) -m etl.build && $(PY) -m etl.zipf
@@ -66,8 +66,16 @@ artifact:         ## make artifact SLUG=zipf - собрать и провали�
 	$(PY) -m etl.artifacts.validate web/public/artifacts/by-maps-$(SLUG)-v*.zip
 
 artifacts-validate:
+	$(PY) -m etl.artifacts.catalog --check
 	$(PY) -m etl.artifacts.build --all --check
-	$(PY) -m etl.artifacts.validate --all
+	PYTHON="$(abspath $(PY))" $(PY) -m etl.artifacts.validate --all
 
 web-build:
 	cd web && npm run test && npm run lint && npm run build
+
+# Последовательность важна: сборка данных предшествует тестам и экспорту.
+ci-local:
+	$(PY) -m etl.build
+	$(MAKE) test
+	$(MAKE) web-build
+	$(MAKE) artifacts-validate
