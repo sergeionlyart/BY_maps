@@ -57,9 +57,9 @@ files:
   - { path: etl/forecast/lifetable.py, from: etl/forecast/lifetable.py, role: code }
   - { path: etl/forecast/ccmpp.py, from: etl/forecast/ccmpp.py, role: code }
   - { path: etl/forecast/migration.py, from: etl/forecast/migration.py, role: code }
-  - { path: etl/forecast/run.py, from: etl/forecast/run.py, role: code }
+  - { path: etl/forecast/run.py, from: artifacts/forecast/inputs/v1.3.1/run.py, role: code }
   - { path: etl/forecast/probabilistic.py, from: etl/forecast/probabilistic.py, role: code }
-  - { path: etl/forecast/sub.py, from: etl/forecast/sub.py, role: code }
+  - { path: etl/forecast/sub.py, from: artifacts/forecast/inputs/v1.3.1/sub.py, role: code }
   - { path: etl/forecast/backtest.py, from: etl/forecast/backtest.py, role: code }
   - { path: etl/forecast/backtest_sub.py, from: etl/forecast/backtest_sub.py, role: code }
   - { path: etl/forecast/sensitivity.py, from: etl/forecast/sensitivity.py, role: code }

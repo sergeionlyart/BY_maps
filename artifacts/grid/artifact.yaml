@@ -15,11 +15,11 @@ files:
   - { path: METHODS.md, role: docs }
   - { path: LIMITATIONS.md, role: docs }
   - { path: VALIDATION.md, role: docs }
-  - { path: DATA_DICTIONARY.md, role: docs }
+  - { path: DATA_DICTIONARY.md, from: artifacts/grid/inputs/v1.3.0/DATA_DICTIONARY.md, role: docs }
   - { path: PROVENANCE.md, role: docs }
   - { path: PREREGISTRATION.md, role: docs }
   - { path: AGENT.md, role: docs }
-  - { path: CHANGELOG.md, role: docs }
+  - { path: CHANGELOG.md, from: artifacts/grid/inputs/v1.3.0/CHANGELOG.md, role: docs }
   - { path: CITATION.cff, role: docs }
   - { path: LICENSE.md, role: docs }
   - { path: claims.yaml, role: docs }

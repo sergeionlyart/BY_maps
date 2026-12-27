@@ -155,6 +155,21 @@ git-тег `artifact-<slug>-v<X.Y.Z>`, строка в `CHANGELOG.md` пакет
 `/artifacts/<slug>`. CITATION.cff указывает точную версию; опционально —
 депонирование релизов на Zenodo с DOI (решение на этапе 1 по пилоту).
 
+### Зафиксированные входы уже выпущенных пакетов
+
+Если общий файл изменился после выпуска, восстановите его редакцию из Git
+в `artifacts/<slug>/inputs/v<версия>/` и укажите её в поле `from` в
+`artifact.yaml`. Поле `path` сохраняет имя внутри ZIP. Сборка работает
+из чистого дерева без истории Git и без чтения файлов из проверяемого ZIP.
+При подготовке следующего выпуска пересмотрите каждую такую ссылку.
+
+| Пакет | Зафиксированные файлы | Источник в Git |
+|---|---|---|
+| access 1.0.0 | `registry.csv` | `artifact-access-v1.0.0:data/raw/osm/registry.csv` до добавления рек |
+| forecast 1.3.1 | `run.py`, `sub.py` | `artifact-forecast-v1.3.1:etl/forecast/` до добавления районного экспорта по возрастам |
+| mlchallenger 1.0.0 | Общий с forecast файл `sub.py` | Содержимое совпадает с `artifact-mlchallenger-v1.0.0:etl/forecast/sub.py` |
+| grid 1.3.0 | `CHANGELOG.md`, `DATA_DICTIONARY.md` | `f22d6b443d58:artifacts/grid/` — редакции внутри опубликованного ZIP до правок документации в коммите публикации |
+
 ## 9. Валидация и CI
 
 `python -m etl.artifacts.validate <zip|--all>` проверяет: схему манифеста;
