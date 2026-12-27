@@ -1,7 +1,11 @@
 'use client';
 
+import ArtifactDownload from './ArtifactDownload';
 import Link from 'next/link';
 import { useT, useLang } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
+
+const current = releaseFor('grid');
 
 export default function GridArtifactBody() {
   const t = useT();
@@ -19,14 +23,12 @@ export default function GridArtifactBody() {
 
       <h2>{t('Версии')}</h2>
       <div className="card">
-        <div className="card-code">v1.3.0 · 2026-07-28 · {t('git-тег')} artifact-grid-v1.3.0</div>
+        <div className="card-code">v{current.version} · 2026-07-28 · {t('git-тег')} artifact-grid-v{current.version}</div>
         <p>
           {t('MINOR: режим «История» расширен до 9 шагов — новый слой рек и матрица «река × дорога» (шаги 3-5), третья («полесская») группа опустевших районов на шаге 6. Гипотеза C-006 (растёт только пересечение реки и дороги) подтверждена направленно, но остаётся открытым вопросом. Гипотеза C-007 (максимум плотности в 2-5 км от реки, не у воды) — ОПРОВЕРГНУТА собственным заранее заданным критерием: доля населения у самой воды (0-2 км) больше, чем в 2-5 км, из-за нескольких крупных городов на берегу (см. CHANGELOG.md, D-015). Свободный режим: тумблеры для всех новых слоёв, таблица всех 119 территорий с сортировкой/CSV. 72 контрольных метрики (было 51), выводы C-1…C-5 не изменились.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-grid-v1.3.0.zip" download>
-            ⬇ by-maps-grid-v1.3.0.zip
-          </a>
+          <ArtifactDownload release={current} />
         </div>
       </div>
       <div className="card">
@@ -35,9 +37,7 @@ export default function GridArtifactBody() {
           {t('MINOR: режим «История» на странице (7 пошаговых сцен, deep-link ?story=N) и новая проверка G-9 — независимо подтверждена находка: доля населения района в топ-5 плотных клетках почти не меняется эмпирически (25.6%→25.8%, 1975–2020), но прогноз даёт скачок до ~55% к 2050 — самоусиление экстраполяции по клетке, не ошибка данных; G-9 честно не пройдена по конструкции (62 из 118 районов). Данные для истории: 6 полос «правило пятисот» (C-004, подтверждено), 5 полос по расстоянию до магистрали (C-005, открытый вопрос), площадь половины населения, ранжирование районов. 51 контрольная метрика (было 26), выводы C-1/C-2/C-3 не изменились.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-grid-v1.2.0.zip" download>
-            ⬇ by-maps-grid-v1.2.0.zip
-          </a>
+          <ArtifactDownload release={releaseFor('grid', '1.2.0')} />
         </div>
       </div>
       <div className="card">
@@ -46,9 +46,7 @@ export default function GridArtifactBody() {
           {t('MINOR: доработка интерфейса страницы (дискретный ползунок по 16 узлам, режим «класс плотности» — ещё 46 кадров, режим «метры сети на жителя», коридор погрешности трека центра масс) и исправление вырожденных точек трека 1897–1959 (см. CHANGELOG.md, D-009). Трек центра масс достроен реальным прогнозом до 2050 года. 26 контрольных метрик (было 20), выводы C-1/C-2/C-3 не изменились.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-grid-v1.1.0.zip" download>
-            ⬇ by-maps-grid-v1.1.0.zip
-          </a>
+          <ArtifactDownload release={releaseFor('grid', '1.1.0')} />
         </div>
       </div>
       <div className="card">
@@ -57,14 +55,12 @@ export default function GridArtifactBody() {
           {t('Первый релиз. 10 наблюдаемых эпох (1975–2020) + прогноз до 2050 (3 сценария × 2 варианта). 20 контрольных метрик, воспроизведение на стандартной библиотеке за секунды.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-grid-v1.0.0.zip" download>
-            ⬇ by-maps-grid-v1.0.0.zip
-          </a>
+          <ArtifactDownload release={releaseFor('grid', '1.0.0')} />
         </div>
       </div>
 
       <h2>{t('Состав')}</h2>
-      <pre><code>{`by-maps-grid-v1.3.0/
+      <pre><code>{`${current.directory}/
 ├── README.md · AGENT.md · LIMITATIONS.md · PROVENANCE.md · METHODS.md
 ├── VALIDATION.md · DATA_DICTIONARY.md · EXECUTIVE_BRIEF.md · CHANGELOG.md
 ├── PREREGISTRATION.md · claims.yaml · CITATION.cff · LICENSE.md
@@ -83,7 +79,7 @@ export default function GridArtifactBody() {
 └── checks/                          инварианты, ожидаемые результаты, chksums`}</code></pre>
 
       <h2>{t('Быстрая проверка')}</h2>
-      <pre><code>{`unzip by-maps-grid-v1.3.0.zip && cd by-maps-grid-v1.3.0
+      <pre><code>{`unzip ${current.file} && cd ${current.directory}
 bash code/run.sh          # только стандартная библиотека Python >= 3.10
 # == 1/3 Пересчёт контрольных метрик из sources/raw ==
 # == 2/3 Инварианты данных ==

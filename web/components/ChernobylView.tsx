@@ -7,6 +7,7 @@ import { CAT } from '@/lib/scales';
 import LineChart, { ChartSeries } from './LineChart';
 import MethodDrawer from './MethodDrawer';
 import { useT } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
 
 interface Pair {
   id: string;
@@ -48,6 +49,7 @@ function idx2019(t: Territory, base: number): number | null {
 }
 
 export default function ChernobylView() {
+  const current = releaseFor('chernobyl');
   const [cher, setCher] = useState<CherData | null>(null);
   const [data, setData] = useState<DataFile | null>(null);
   const [sel, setSel] = useState<string>(() => {
@@ -97,8 +99,8 @@ export default function ChernobylView() {
     <div>
       <div className="controls" style={{ marginBottom: 6 }}>
         <MethodDrawer slug="chernobyl" />
-        <a className="btn" href="/artifacts/by-maps-chernobyl-v1.0.0.zip" download>
-          ⬇ {tr('Проверяемый пакет (ZIP)')}
+        <a className="btn" href={current.href} download>
+          ⬇ {tr('Проверяемый пакет (ZIP)')} · {current.sizeLabel}
         </a>
       </div>
 

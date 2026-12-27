@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useT, useLang } from '@/lib/i18n';
+import { resolveDownloadLinks } from '@/lib/releases';
 import Markdown from './Markdown';
 
 /** Кнопка «О данных и методике» + выдвижная панель с методблоком
@@ -17,6 +18,7 @@ export default function MethodDrawer({ slug, label = 'О данных и мет�
       const dir = lang === 'be' ? 'methods/be' : 'methods';
       fetch(`/content/${dir}/${slug}.md`)
         .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+        .then(resolveDownloadLinks)
         .then(setText)
         .catch(() => setText(t('Не удалось загрузить методологический блок.')));
     }

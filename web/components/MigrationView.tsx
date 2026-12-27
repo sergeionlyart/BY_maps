@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DataFile } from '@/lib/types';
 import { useT } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
 import MethodDrawer from './MethodDrawer';
 
 interface RaionRec {
@@ -343,6 +344,7 @@ function Countries({ mig }: { mig: MigrationData }) {
 }
 
 export default function MigrationView() {
+  const current = releaseFor('migration');
   const [mig, setMig] = useState<MigrationData | null>(null);
   const [geo, setGeo] = useState<GeoFeature[] | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -388,8 +390,8 @@ export default function MigrationView() {
     <div>
       <div className="controls" style={{ marginBottom: 6 }}>
         <MethodDrawer slug="migration" />
-        <a className="btn" href="/artifacts/by-maps-migration-v1.0.0.zip" download>
-          ⬇ {t('Проверяемый пакет (ZIP)')}
+        <a className="btn" href={current.href} download>
+          ⬇ {t('Проверяемый пакет (ZIP)')} · {current.sizeLabel}
         </a>
       </div>
 

@@ -87,6 +87,20 @@ GitHub Actions запускает CI при открытии и обновлен
 .venv/bin/python -m etl.artifacts.validate --all   # полный прогон run.sh + сверка допусков
 ```
 
+Веб-версия берёт номер выпуска, ссылку и размер из
+`web/public/artifacts/catalog.json`. После выпуска нового ZIP обновите каталог
+через `.venv/bin/python -m etl.artifacts.catalog`, сохраните старую карточку
+с точной версией через `releaseFor(slug, version)` и укажите в новой описание
+и дату. Для текущей версии используйте `releaseFor(slug)`. В Markdown методик
+ссылка `/artifacts/grid?download` ведёт на текущий ZIP, в белорусской версии
+добавьте префикс `/be`. Для второго пакета ночных огней используйте
+`/artifacts/nightlights?download=divergence`.
+
+`make web-build` сверяет ZIP с каталогом, включая размер и SHA-256, а после
+экспорта проверяет ссылки, команды и Dataset на обоих языках. Файл
+`web/lib/releases.generated.json` создаётся локально при установке зависимостей,
+запуске Next.js, проверке типов и тестировании. Его не нужно коммитить.
+
 Первый пилот конвейера — INF-01 «Иерархия городов и закон Ципфа»
 (`/research/zipf`, пакет `by-maps-zipf-v1.0.0.zip`). План работ —
 [docs/TASK_SPEC.md](docs/TASK_SPEC.md), дорожная карта прогноза 2026–2075 —

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import LineChart, { ChartSeries } from './LineChart';
 import MethodDrawer from './MethodDrawer';
 import { useT } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
 
 interface Source { url: string; claim: string }
 interface EventRec {
@@ -118,6 +119,7 @@ function ShtetlMap({ geo, cities }: { geo: GeoFeature[]; cities: CensusCity[] })
 }
 
 export default function ShocksView() {
+  const current = releaseFor('shocks');
   const [sh, setSh] = useState<ShocksData | null>(null);
   const [geo, setGeo] = useState<GeoFeature[] | null>(null);
   const [selEvent, setSelEvent] = useState<number | null>(null);
@@ -148,8 +150,8 @@ export default function ShocksView() {
     <div>
       <div className="controls" style={{ marginBottom: 6 }}>
         <MethodDrawer slug="shocks" />
-        <a className="btn" href="/artifacts/by-maps-shocks-v1.0.0.zip" download>
-          ⬇ {t('Проверяемый пакет (ZIP)')}
+        <a className="btn" href={current.href} download>
+          ⬇ {t('Проверяемый пакет (ZIP)')} · {current.sizeLabel}
         </a>
       </div>
 

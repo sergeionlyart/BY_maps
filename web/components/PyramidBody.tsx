@@ -5,6 +5,7 @@
  *  с сервера (RU/BE — свой файл на маршрут). */
 
 import Link from 'next/link';
+import { releaseFor, resolveDownloadLinks } from '@/lib/releases';
 import Markdown from '@/components/Markdown';
 import PyramidView from '@/components/PyramidView';
 import AuthorCard from '@/components/AuthorCard';
@@ -20,7 +21,7 @@ export default function PyramidBody({ parsed }: {
   return (
     <div className="page">
       <div className="page-breadcrumb">
-        <Link href={p('/')}>{t('Главная')}</Link> · INF-11 · v1.0.0
+        <Link href={p('/')}>{t('Главная')}</Link> · INF-11 · {t('пакет')} v{releaseFor('pyramid').version}
       </div>
       <h1>{parsed.heading}</h1>
       <div className="page-lead md">
@@ -29,7 +30,7 @@ export default function PyramidBody({ parsed }: {
       <PyramidView annotations={parsed.annotations} />
       <div className="chart-block pyr-method md">
         <div className="chart-title">{t('Методблок')}</div>
-        <Markdown text={parsed.method} />
+        <Markdown text={resolveDownloadLinks(parsed.method)} />
         <p className="hint">
           {t('Числа аннотаций за 2019 год цитируют официальную оценку на 1 января 2019 года; кадр «2019» на пирамиде — перепись (октябрь 2019), поэтому значения когорт в тултипе могут отличаться от текста на 2–3%.')}
         </p>

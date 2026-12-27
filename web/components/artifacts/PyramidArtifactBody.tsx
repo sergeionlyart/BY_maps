@@ -1,7 +1,11 @@
 'use client';
 
+import ArtifactDownload from './ArtifactDownload';
 import Link from 'next/link';
 import { useT, useLang } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
+
+const current = releaseFor('pyramid');
 
 export default function PyramidArtifactBody() {
   const t = useT();
@@ -19,19 +23,17 @@ export default function PyramidArtifactBody() {
 
       <h2>{t('Версии')}</h2>
       <div className="card">
-        <div className="card-code">v1.0.0 · 2026-07-14 · {t('git-тег')} artifact-pyramid-v1.0.0</div>
+        <div className="card-code">v{current.version} · 2026-07-14 · {t('git-тег')} artifact-pyramid-v{current.version}</div>
         <p>
           {t('Первый релиз: страница /pyramid (морфинг, «найди себя», аннотации A1–A7, RU/BE), датасет с контрольными итогами до человека (1959 = 8 054 648 … 2026 = 9 056 080), согласование будущего с итогами прогноза ±0,1%, 14 контрольных метрик, рилс-конвейер R-1. Ограничение: переписной таблицы 1999 года в открытых машиночитаемых источниках нет — кадр 1999 является официальной оценкой.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-pyramid-v1.0.0.zip" download>
-            ⬇ by-maps-pyramid-v1.0.0.zip (336 КБ)
-          </a>
+          <ArtifactDownload release={current} />
         </div>
       </div>
 
       <h2>{t('Быстрая проверка')}</h2>
-      <pre><code>{`unzip by-maps-pyramid-v1.0.0.zip && cd by-maps-pyramid-v1.0.0
+      <pre><code>{`unzip ${current.file} && cd ${current.directory}
 bash code/run.sh          # только стандартная библиотека Python >= 3.10
 # == 1/4 Сборка ==  == 2/4 Инварианты ==
 # == 3/4 Кросс-чек WPP ==  == 4/4 Сверка ==

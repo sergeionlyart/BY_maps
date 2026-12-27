@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DataFile } from '@/lib/types';
 import { useT } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
 import MethodDrawer from './MethodDrawer';
 
 interface WageRec {
@@ -248,6 +249,7 @@ function WageScatter({ wages, names, selected, onSelect }: {
 }
 
 export default function WagesView() {
+  const current = releaseFor('wages');
   const t = useT();
   const [wages, setWages] = useState<WagesData | null>(null);
   const [geo, setGeo] = useState<GeoFeature[] | null>(null);
@@ -288,8 +290,8 @@ export default function WagesView() {
     <div>
       <div className="controls" style={{ marginBottom: 6 }}>
         <MethodDrawer slug="wages" />
-        <a className="btn" href="/artifacts/by-maps-wages-v1.0.0.zip" download>
-          ⬇ {t('Проверяемый пакет (ZIP)')}
+        <a className="btn" href={current.href} download>
+          ⬇ {t('Проверяемый пакет (ZIP)')} · {current.sizeLabel}
         </a>
       </div>
 

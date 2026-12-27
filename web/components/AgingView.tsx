@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AGING_ARTIFACT } from '@/lib/research';
 import type { DataFile } from '@/lib/types';
 import { formatNumber } from '@/lib/series';
 import { CAT } from '@/lib/scales';
 import { useT } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
 import MethodDrawer from './MethodDrawer';
 
 interface AgingRec {
@@ -286,6 +286,7 @@ function rowY_export(i: number, n: number, rowH: number, top: number) {
 }
 
 export default function AgingView() {
+  const current = releaseFor('aging');
   const t = useT();
   const [aging, setAging] = useState<AgingData | null>(null);
   const [geo, setGeo] = useState<GeoFeature[] | null>(null);
@@ -347,8 +348,8 @@ export default function AgingView() {
           </div>
         </div>
         <MethodDrawer slug="aging" />
-        <a className="btn" href={`/artifacts/${AGING_ARTIFACT.file}`} download>
-          {t('⬇ Проверяемый пакет (ZIP)')}
+        <a className="btn" href={current.href} download>
+          {t('⬇ Проверяемый пакет (ZIP)')} · {current.sizeLabel}
         </a>
       </div>
 

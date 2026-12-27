@@ -92,4 +92,4 @@ Matched comparison контролирует размер города (кали�
 
 ---
 
-*Версия исследования: v1.0.0 · [Скачать проверяемый пакет (ZIP)](/artifacts/by-maps-monotowns-v1.0.0.zip) · [Об артефактах](/artifacts)*
+*Версия исследования: v1.0.0 · [Скачать проверяемый пакет (ZIP)](/artifacts/monotowns?download) · [Об артефактах](/artifacts)*

@@ -1,19 +1,11 @@
 'use client';
 
+import ArtifactDownload from './ArtifactDownload';
 import Link from 'next/link';
 import { useT, useLang } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
 
-const VERSIONS = [
-  {
-    version: '1.0.0',
-    date: '2026-07-16',
-    file: 'by-maps-urban-overhang-v1.0.0.zip',
-    sizeKb: 743,
-    tag: 'artifact-urban-overhang-v1.0.0',
-    changes:
-      'Первый релиз: панель 94 городов × 10 эпох GHSL 1975–2020, морфологические контуры в 9 сценариях границ, ядро/край, ночные огни 1992–2024, современный срез OSM (дороги, сервисы, админ-границы), типология, сопоставленные пары, 17 контрольных метрик.',
-  },
-];
+const current = releaseFor('urban-overhang');
 
 export default function UrbanOverhangArtifactBody() {
   const t = useT();
@@ -34,20 +26,18 @@ export default function UrbanOverhangArtifactBody() {
       </p>
 
       <h2>{t('Версии')}</h2>
-      {VERSIONS.map((v) => (
-        <div className="card" key={v.version}>
-          <div className="card-code">v{v.version} · {v.date} · {t('git-тег')} {v.tag}</div>
-          <p>{t(v.changes)}</p>
-          <div className="card-foot">
-            <a href={`/artifacts/${v.file}`} download>
-              ⬇ {v.file} ({v.sizeKb} КБ)
-            </a>
-          </div>
+      <div className="card">
+        <div className="card-code">v{current.version} · 2026-07-16 · {t('git-тег')} artifact-urban-overhang-v{current.version}</div>
+        <p>
+          {t('Первый релиз: панель 94 городов × 10 эпох GHSL 1975–2020, морфологические контуры в 9 сценариях границ, ядро/край, ночные огни 1992–2024, современный срез OSM (дороги, сервисы, админ-границы), типология, сопоставленные пары, 17 контрольных метрик.')}
+        </p>
+        <div className="card-foot">
+          <ArtifactDownload release={current} />
         </div>
-      ))}
+      </div>
 
       <h2>{t('Состав')}</h2>
-      <pre><code>{`by-maps-urban-overhang-v1.0.0/
+      <pre><code>{`${current.directory}/
 ├── README.md                    вопрос, вывод, как воспроизвести
 ├── REPORT.md                    основной лонгрид исследования
 ├── EXECUTIVE_BRIEF.md           краткий бриф
@@ -67,7 +57,7 @@ export default function UrbanOverhangArtifactBody() {
 └── checks/                      инварианты, ожидаемые результаты, контрольные суммы`}</code></pre>
 
       <h2>{t('Быстрая проверка')}</h2>
-      <pre><code>{`unzip by-maps-urban-overhang-v1.0.0.zip && cd by-maps-urban-overhang-v1.0.0
+      <pre><code>{`unzip ${current.file} && cd ${current.directory}
 bash code/run.sh
 # == 1/3 Расчёт от sources/raw до data/final ==
 # == 2/3 Инварианты данных ==
@@ -75,7 +65,7 @@ bash code/run.sh
 # Все 17 контрольных метрик воспроизведены в допусках.`}</code></pre>
 
       <p className="hint">
-        {t('Глобальные тайлы GHSL (~0,8 ГБ) и снимок OSM (~0,35 ГБ) не вкладываются: они фиксируются URL и sha256, скачиваются code/fetch.py, а их зональные агрегаты завендорены — быстрое воспроизведение не требует загрузок. Валидация в CI: каждый пуш пересобирает пакет и сверяет с опубликованным байт-в-байт.')}
+        {t('Глобальные тайлы GHSL (~0,8 ГБ) и снимок OSM (~0,35 ГБ) не вкладываются: они фиксируются URL и sha256, скачиваются code/fetch.py, а их зональные агрегаты завендорены — быстрое воспроизведение не требует загрузок. CI для pull request и master пересобирает пакет и сверяет его с опубликованным байт-в-байт.')}
       </p>
     </div>
   );

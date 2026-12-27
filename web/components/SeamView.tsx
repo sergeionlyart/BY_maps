@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import MethodDrawer from './MethodDrawer';
 import { useT, useLang } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
 
 /** INF-20 «Шов на карте»: вердикты гипотез, главные оценки разрыва на пяти
  *  границах и иллюстрации. Данные — /data/seam.json (etl/seam.py; тот же файл
@@ -54,7 +55,6 @@ const SEGS = ['PL', 'LT', 'LV', 'RU', 'UA'];
 const MAIN_OUTCOMES = ['B_9015', 'G_7590', 'G_9015', 'L_9212', 'L_1924', 'C_0319', 'I_2019', 'lvl_crop19'];
 /** исходы в п.п./% — один знак после запятой; логарифмические — три */
 const PP_OUTCOMES = new Set(['C_0319', 'lvl_crop19']);
-const ZIP = 'by-maps-seam-v1.0.0.zip';
 
 /** Формулировки гипотез — сокращённо по пререгистрации (docs/preregistration/seam-v0.1.md, §4). */
 const HYP_TEXT: Record<string, string> = {
@@ -97,6 +97,7 @@ function verdictClass(v: string): string {
 }
 
 export default function SeamView() {
+  const current = releaseFor('seam');
   const t = useT();
   const be = useLang() === 'be';
   const p = (path: string) => (be ? '/be' + path : path);
@@ -163,8 +164,8 @@ export default function SeamView() {
     <div>
       <div className="controls" style={{ marginBottom: 6 }}>
         <MethodDrawer slug="seam" />
-        <a className="btn" href={`/artifacts/${ZIP}`} download>
-          ⬇ {t('Проверяемый пакет (ZIP)')}
+        <a className="btn" href={current.href} download>
+          ⬇ {t('Проверяемый пакет (ZIP)')} · {current.sizeLabel}
         </a>
         <Link className="btn" href={p('/artifacts/seam')}>{t('Пакет: версии и состав')}</Link>
         <Link className="btn" href={p('/article/seam')}>{t('Читать статью')}</Link>

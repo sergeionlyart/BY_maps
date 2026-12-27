@@ -5,6 +5,7 @@ import type { DataFile } from '@/lib/types';
 import LineChart, { ChartSeries } from './LineChart';
 import MethodDrawer from './MethodDrawer';
 import { useT } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
 
 interface Sanction { jurisdiction: string; date: string; note?: string }
 interface Town {
@@ -121,6 +122,7 @@ function RiskMap({ geo, towns, selected, onSelect, names }: {
 }
 
 export default function MonotownsView() {
+  const current = releaseFor('monotowns');
   const [mono, setMono] = useState<MonoData | null>(null);
   const [geo, setGeo] = useState<GeoFeature[] | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -185,8 +187,8 @@ export default function MonotownsView() {
     <div>
       <div className="controls" style={{ marginBottom: 6 }}>
         <MethodDrawer slug="monotowns" />
-        <a className="btn" href="/artifacts/by-maps-monotowns-v1.0.0.zip" download>
-          ⬇ {t('Проверяемый пакет (ZIP)')}
+        <a className="btn" href={current.href} download>
+          ⬇ {t('Проверяемый пакет (ZIP)')} · {current.sizeLabel}
         </a>
       </div>
 

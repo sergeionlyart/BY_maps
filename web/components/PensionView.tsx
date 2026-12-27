@@ -17,6 +17,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useT, useLang } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
 import type { DataFile } from '@/lib/types';
 import type { PensionFile, PolicyId, ScenarioId, JumpoffId } from '@/lib/pension';
 import { POLICIES, SCENARIOS, JUMPOFFS, POLICY_LABEL, valueAt, countBelowThreshold, seriesKey as mkSeriesKey } from '@/lib/pension';
@@ -46,6 +47,7 @@ function readParam(name: string): string | null {
 }
 
 export default function PensionView() {
+  const current = releaseFor('pension');
   const t = useT();
   const lang = useLang();
 
@@ -376,8 +378,8 @@ export default function PensionView() {
         ))}
         <div className="controls" style={{ marginTop: 8 }}>
           <MethodDrawer slug="pension" label={C.get('micro.method-button') || 'О данных и методике'} />
-          <a className="btn" href="/artifacts/by-maps-pension-v1.0.0.zip" download>
-            {C.get('micro.archive-button')}
+          <a className="btn" href={current.href} download>
+            {C.get('micro.archive-button')} · {current.sizeLabel}
           </a>
         </div>
       </section>

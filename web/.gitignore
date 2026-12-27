@@ -2,3 +2,4 @@
 
 # local dev-server / agent config
 .claude/
+/lib/releases.generated.json

@@ -60,4 +60,4 @@ AGENT.md пакета.
 
 ---
 
-*Версия исследования: v1.0.0 · [Скачать проверяемый пакет (ZIP)](/artifacts/by-maps-pyramid-v1.0.0.zip) · [Об артефактах](/artifacts)*
+*Версия исследования: v1.0.0 · [Скачать проверяемый пакет (ZIP)](/artifacts/pyramid?download) · [Об артефактах](/artifacts)*

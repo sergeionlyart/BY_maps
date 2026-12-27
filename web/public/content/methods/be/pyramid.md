@@ -61,4 +61,4 @@ AGENT.md пакета.
 
 ---
 
-*Версія даследавання: v1.0.0 · [Спампаваць правяральны пакет (ZIP)](/artifacts/by-maps-pyramid-v1.0.0.zip) · [Пра артэфакты](/be/artifacts)*
+*Версія даследавання: v1.0.0 · [Спампаваць правяральны пакет (ZIP)](/be/artifacts/pyramid?download) · [Пра артэфакты](/be/artifacts)*

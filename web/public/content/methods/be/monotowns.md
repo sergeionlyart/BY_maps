@@ -92,4 +92,4 @@ Matched comparison кантралюе памер горада (каліпер), 
 
 ---
 
-*Версія даследавання: v1.0.0 · [Спампаваць правяральны пакет (ZIP)](/artifacts/by-maps-monotowns-v1.0.0.zip) · [Пра артэфакты](/artifacts)*
+*Версія даследавання: v1.0.0 · [Спампаваць правяральны пакет (ZIP)](/be/artifacts/monotowns?download) · [Пра артэфакты](/be/artifacts)*

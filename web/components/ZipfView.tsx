@@ -5,6 +5,7 @@ import type { DataFile } from '@/lib/types';
 import { formatNumber } from '@/lib/series';
 import { CAT } from '@/lib/scales';
 import { useT } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
 import LineChart, { ChartSeries } from './LineChart';
 import MethodDrawer from './MethodDrawer';
 
@@ -139,6 +140,7 @@ function RankSizeScatter({ zipf, year, names, onCity }: {
 }
 
 export default function ZipfView() {
+  const current = releaseFor('zipf');
   const t = useT();
   const [zipf, setZipf] = useState<ZipfData | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -225,8 +227,8 @@ export default function ZipfView() {
           </div>
         </div>
         <MethodDrawer slug="zipf" />
-        <a className="btn" href="/artifacts/by-maps-zipf-v1.0.0.zip" download>
-          ⬇ {t('Проверяемый пакет (ZIP, 68 КБ)')}
+        <a className="btn" href={current.href} download>
+          ⬇ {t('Проверяемый пакет (ZIP)')} · {current.sizeLabel}
         </a>
       </div>
 

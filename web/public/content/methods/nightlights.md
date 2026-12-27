@@ -182,7 +182,7 @@ DN 63 в центрах, блюминг (свет «расползается» �
 числа публикуются только при `releaseApproved=true` (направление
 подтверждено пересчётом). Пересчёт и зональная декомпозиция по 119
 зонам — пакет
-[by-maps-nightlights-divergence-v1.0.0.zip](/artifacts/by-maps-nightlights-divergence-v1.0.0.zip).
+[«Расхождение свет/статистика» (ZIP)](/artifacts/nightlights?download=divergence).
 
 **Демонстрационный слой будущего.** Переключатель «Усилить
 демографическую концентрацию» показывает не научную шкалу радианса, а
@@ -217,4 +217,4 @@ consistent/inconsistent/context — о согласованности рядов
 
 ---
 
-*Версия исследования: v2.1.1 · [Скачать проверяемый пакет (ZIP)](/artifacts/by-maps-nightlights-v2.1.2.zip) · [Об артефактах](/artifacts)*
+*Версия исследования: v2.1.1 · [Скачать проверяемый пакет (ZIP)](/artifacts/nightlights?download) · [Об артефактах](/artifacts)*

@@ -1,19 +1,11 @@
 'use client';
 
+import ArtifactDownload from './ArtifactDownload';
 import Link from 'next/link';
 import { useT, useLang } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
 
-const VERSIONS = [
-  {
-    version: '1.0.0',
-    date: '2026-07-11',
-    file: 'by-maps-zipf-v1.0.0.zip',
-    sizeKb: 66,
-    tag: 'artifact-zipf-v1.0.0',
-    changes:
-      'Первый релиз: 12 срезов 1897–2026, наклоны Габэ–Ибрагимова по топ-20/30/50, примация, 8 контрольных метрик с допуском ±0,001.',
-  },
-];
+const current = releaseFor('zipf');
 
 export default function ZipfArtifactBody() {
   const t = useT();
@@ -32,18 +24,18 @@ export default function ZipfArtifactBody() {
       </p>
 
       <h2>{t('Версии')}</h2>
-      {VERSIONS.map((v) => (
-        <div className="card" key={v.version}>
-          <div className="card-code">v{v.version} · {v.date} · {t('git-тег')} {v.tag}</div>
-          <p>{t(v.changes)}</p>
-          <div className="card-foot">
-            <a href={`/artifacts/${v.file}`} download>⬇ {v.file} ({v.sizeKb} КБ)</a>
-          </div>
+      <div className="card">
+        <div className="card-code">v{current.version} · 2026-07-11 · {t('git-тег')} artifact-zipf-v{current.version}</div>
+        <p>
+          {t('Первый релиз: 12 срезов 1897–2026, наклоны Габэ–Ибрагимова по топ-20/30/50, примация, 26 контрольных метрик.')}
+        </p>
+        <div className="card-foot">
+          <ArtifactDownload release={current} />
         </div>
-      ))}
+      </div>
 
       <h2>{t('Состав')}</h2>
-      <pre><code>{`by-maps-zipf-v1.0.0/
+      <pre><code>{`${current.directory}/
 ├── README.md                    вопрос, вывод, как воспроизвести
 ├── manifest.json                машиночитаемое описание (файлы, sha256, допуски)
 ├── AGENT.md                     задачи для LLM-агента и формат отчёта
@@ -60,15 +52,15 @@ export default function ZipfArtifactBody() {
 └── checks/                      инварианты, ожидаемые результаты, контрольные суммы`}</code></pre>
 
       <h2>{t('Быстрая проверка')}</h2>
-      <pre><code>{`unzip by-maps-zipf-v1.0.0.zip && cd by-maps-zipf-v1.0.0
+      <pre><code>{`unzip ${current.file} && cd ${current.directory}
 bash code/run.sh
 # == 1/3 Расчёт от sources/raw до data/final ==
 # == 2/3 Инварианты данных ==
 # == 3/3 Сверка с заявленными результатами ==
-# Все 8 контрольных метрик воспроизведены в допусках.`}</code></pre>
+# Все 26 контрольных метрик воспроизведены в допусках.`}</code></pre>
 
       <p className="hint">
-        {t('Валидация в CI: каждый пуш пересобирает пакет и сверяет с опубликованным байт-в-байт; полный прогон run.sh — часть пайплайна.')}
+        {t('CI для pull request и master пересобирает пакет и сверяет его с опубликованным байт-в-байт. Затем CI выполняет run.sh.')}
       </p>
     </div>
   );
