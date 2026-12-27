@@ -30,6 +30,22 @@ test('загрузка: пирамида, слайдер, тип кадра, б�
   expect(errors).toEqual([]);
 });
 
+for (const base of ['', '/be']) {
+  test(base + '/pyramid: при сбое загрузки остаётся переход на страницу пакета', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/data/pyramids.json', route =>
+      base ? route.abort() : route.fulfill({ status: 503, body: '{}' }));
+    await page.goto(base + '/pyramid');
+    await expect(page.getByRole('status')).toHaveText(base
+      ? 'Не ўдалося загрузіць даныя даследавання.'
+      : 'Не удалось загрузить данные исследования.');
+    await page.locator('.page-breadcrumb a[href="' + base + '/artifacts/pyramid"]').click();
+    await expect(page).toHaveURL(base + '/artifacts/pyramid');
+    expect(errors).toEqual([]);
+  });
+}
+
 test('deep-link ?born=&year=&scenario= восстанавливает состояние', async ({ page }) => {
   await page.goto('/pyramid?born=1985&year=2050&scenario=negative');
   await expect(page.locator('.pyr-year')).toContainText('2050');

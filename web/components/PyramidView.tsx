@@ -38,7 +38,7 @@ export default function PyramidView({ annotations }: {
 }) {
   const t = useT();
   const lang = useLang();
-  const data = usePyramidData();
+  const { data, failed } = usePyramidData();
 
   const [year, setYear] = useState(1959);
   const [scn, setScn] = useState<Scenario>('base');
@@ -136,6 +136,7 @@ export default function PyramidView({ annotations }: {
     };
   }, [playing, idx, stops, data]);
 
+  if (failed) return <p className="hint" role="status">{t('Не удалось загрузить данные исследования.')}</p>;
   if (!data) return <p className="hint">{t('Загрузка…')}</p>;
 
   const frame = frameOf(data, stops[idx], scn, jo);
