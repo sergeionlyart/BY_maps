@@ -3,6 +3,7 @@
 import ArtifactDownload from './ArtifactDownload';
 import Link from 'next/link';
 import { useT, useLang } from '@/lib/i18n';
+import { SEAM, SEAM_DESCRIPTION, SEAM_MODEL_NOTE } from '@/lib/seam';
 import { releaseFor } from '@/lib/releases';
 
 const current = releaseFor('seam');
@@ -18,7 +19,11 @@ export default function SeamArtifactBody() {
       </div>
       <h1>{t('Пакет: Шов на карте')}</h1>
       <p className="page-lead">
-        {t('Разрывы на пяти границах Беларуси по спутниковым слоям: таблица из 234 491 квадрата 1 км в полосе ±52 км (застройка WSF и GHSL, ночные огни Li et al. и VIIRS, пашня GLAD), официальное население 213 единиц в полосе, код локальной линейной разрывной регрессии на стандартном Python и все 660 оценок, включая проверки устойчивости. Гипотезы зафиксированы до расчёта; глобальные растры не вендорятся — их адреса и sha256 записаны в реестре источников.')}
+        {be ? SEAM_DESCRIPTION.be : SEAM_DESCRIPTION.ru}
+      </p>
+      <p>
+        {be ? SEAM_MODEL_NOTE.be : SEAM_MODEL_NOTE.ru}{' '}
+        {t('Пакет содержит спутниковые данные о застройке, ночных огнях и пашне, официальные данные о населении 213 территорий, код регрессии на Python и все 660 оценок. Гипотезы зафиксированы до расчёта. Адреса и контрольные суммы SHA-256 глобальных растров приведены в реестре источников.')}
       </p>
 
       <h2>{t('Версии')}</h2>
@@ -39,7 +44,7 @@ export default function SeamArtifactBody() {
 ├── manifest.json                    машиночитаемое описание (sha256, допуски)
 ├── sources/registry.csv             реестр источников: URL, лицензии, даты обращения
 ├── sources/registry_files.csv       пофайловые URL и sha256 глобальных растров
-├── sources/raw/cells.csv.gz         234 491 квадрат 1 км: застройка, огни, пашня
+├── sources/raw/cells.csv.gz         ${SEAM.tableCells.toLocaleString('ru-RU')} × 1 км² (±${SEAM.tableKm} км)
 ├── sources/raw/neighbors_adm0.geojson · cities50k.json
 ├── sources/raw/units/               официальное население единиц (H5) и самопроверки
 ├── code/build.py                    весь расчёт: RDD, проверки, вердикты (stdlib)

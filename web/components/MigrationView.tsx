@@ -419,7 +419,7 @@ export default function MigrationView() {
         </div>
       </div>
 
-      <h2>{t('Внутренняя миграция: лестница работает полвека')}</h2>
+      <h2>{t('Внутренняя миграция с 1959 года')}</h2>
       <div className="grid-2">
         <div className="chart-block">
           <div className="chart-title">

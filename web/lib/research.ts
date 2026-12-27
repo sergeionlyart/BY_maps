@@ -1,6 +1,7 @@
 /** Реестр исследований (TASK_SPEC.md, Р2). Публикация требует методблока
  *  и проверяемого пакета - гейт в CI. */
 
+import { SEAM_QUESTION } from './seam';
 import { releaseFor, type Release } from './releases';
 
 export interface ResearchEntry {
@@ -144,8 +145,7 @@ const entries: Omit<ResearchEntry, 'artifact'>[] = [
     slug: 'seam',
     code: 'INF-20',
     title: 'Шов на карте: Беларусь и соседи по обе стороны границы',
-    question:
-      'Видна ли государственная граница Беларуси из космоса — в полях, застройке и ночных огнях по обе стороны пяти границ? Разрывная регрессия по 234 тысячам квадратов 1 км: шов есть в пашне, но не в росте застройки и не в яркости огней при равной застройке.',
+    question: SEAM_QUESTION.ru,
     status: 'published',
     stage: 11,
   },
