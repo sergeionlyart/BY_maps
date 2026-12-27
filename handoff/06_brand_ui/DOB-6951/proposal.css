@@ -1,0 +1,49 @@
+/* DOB-6951. Дополнение к переменным web/app/globals.css для ревью в Figma.
+   Значения размеров общие для обеих тем. Элементы управления могут расти
+   по высоте при переносе текста, поэтому --control-* задают минимум. */
+:root {
+  --text-muted: #6d6a63;
+  --text-link: #2266bd;
+  --on-accent: #fff;
+  --focus: #2266bd;
+  --tint: #ecf0f4;
+  --control-border: #85847c;
+
+  --space-0: 0px;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-80: 80px;
+
+  --radius-4: 4px;
+  --radius-8: 8px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-24: 24px;
+
+  --control-44: 44px;
+  --control-48: 48px;
+  --control-52: 52px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text-muted: #a8a69c;
+    --text-link: #4593f1;
+    --on-accent: #0d0d0d;
+    --focus: #5b9fe8;
+    --tint: #101419;
+    --control-border: #808078;
+  }
+}
+
+/* Подписи на заливках --accent, --accent-2, --pos и --neg используют
+   --on-accent. Вокруг кнопок оставляем 2 px фона до кольца --focus
+   толщиной 2 px. Это сохраняет различимость фокуса на синей кнопке. */
