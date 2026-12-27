@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AGING_ARTIFACT } from '@/lib/research';
 import type { DataFile } from '@/lib/types';
 import { formatNumber } from '@/lib/series';
 import { CAT } from '@/lib/scales';
@@ -346,7 +347,7 @@ export default function AgingView() {
           </div>
         </div>
         <MethodDrawer slug="aging" />
-        <a className="btn" href="/artifacts/by-maps-aging-v1.0.2.zip" download>
+        <a className="btn" href={`/artifacts/${AGING_ARTIFACT.file}`} download>
           {t('⬇ Проверяемый пакет (ZIP)')}
         </a>
       </div>

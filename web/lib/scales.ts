@@ -13,20 +13,26 @@ export const DIV_POS = ['#b7d3f6', '#6da7ec', '#2a78d6', '#184f95'];
 /** Фиксированные пороги, единые для всех лет - чтобы цвет был сопоставим
  *  при движении слайдера. Плотность: чел/км². Население: человек. */
 const DENSITY_BREAKS: Record<MapLevel, number[]> = {
-  raion: [10, 15, 20, 25, 30, 40, 60, 100],
-  oblast: [35, 40, 45, 50, 55, 60, 80, 1000],
+  raion: [10, 15, 20, 25, 30, 40, 60],
+  oblast: [35, 40, 45, 50, 55, 60, 80],
   city: [],
 };
 /** Сельская плотность (район без городских центров) заметно ниже средней -
  *  шкала с лучшим разрешением в диапазоне 5-35 чел/км². */
-const DENSITY_BREAKS_NOCENTER = [5, 8, 12, 16, 20, 25, 35, 60];
+const DENSITY_BREAKS_NOCENTER = [5, 8, 12, 16, 20, 25, 35];
 const POP_BREAKS: Record<MapLevel, number[]> = {
-  raion: [15_000, 25_000, 35_000, 50_000, 75_000, 120_000, 250_000, 500_000],
-  oblast: [1_000_000, 1_100_000, 1_200_000, 1_300_000, 1_400_000, 1_500_000, 1_700_000, 2_000_000],
+  raion: [15_000, 25_000, 35_000, 50_000, 75_000, 120_000, 250_000],
+  oblast: [1_000_000, 1_100_000, 1_200_000, 1_300_000, 1_400_000, 1_500_000, 1_700_000],
   city: [],
 };
 /** Изменение, % к базовому году. */
 const CHANGE_BREAKS = [-0.5, -0.3, -0.15, -0.05, 0.05, 0.15, 0.3, 0.5];
+
+// Восемь цветов разделены семью порогами. Последний интервал открыт.
+function sequentialBreaks(metric: 'density' | 'pop', level: MapLevel, noCenter: boolean) {
+  if (metric === 'pop') return POP_BREAKS[level];
+  return noCenter && level === 'raion' ? DENSITY_BREAKS_NOCENTER : DENSITY_BREAKS[level];
+}
 
 export function colorFor(metric: Metric, level: MapLevel, value: number | null, noCenter = false): string {
   if (value == null) return 'transparent';
@@ -42,9 +48,7 @@ export function colorFor(metric: Metric, level: MapLevel, value: number | null, 
     if (value <= b[7]) return DIV_POS[2];
     return DIV_POS[3];
   }
-  const breaks = metric === 'density'
-    ? (noCenter && level === 'raion' ? DENSITY_BREAKS_NOCENTER : DENSITY_BREAKS[level])
-    : POP_BREAKS[level];
+  const breaks = sequentialBreaks(metric, level, noCenter);
   let i = 0;
   while (i < breaks.length && value >= breaks[i]) i++;
   return SEQ[Math.min(i, SEQ.length - 1)];
@@ -56,9 +60,8 @@ export function legendStops(metric: Metric, level: MapLevel, noCenter = false): 
     const colors = [DIV_NEG[3], DIV_NEG[2], DIV_NEG[1], DIV_NEG[0], DIV_MID, DIV_POS[0], DIV_POS[1], DIV_POS[2], DIV_POS[3]];
     return colors.map((c, i) => ({ color: c, label: labels[i] }));
   }
-  const breaks = metric === 'density'
-    ? (noCenter && level === 'raion' ? DENSITY_BREAKS_NOCENTER : DENSITY_BREAKS[level])
-    : POP_BREAKS[level];
+  const breaks = sequentialBreaks(metric, level, noCenter);
+  if (!breaks.length) return []; // Города показаны маркерами, у них своя легенда.
   const fmt = (n: number) => metric === 'density' ? String(n) : n >= 1_000_000 ? (n / 1_000_000).toLocaleString('ru-RU') + ' млн' : (n / 1000) + ' тыс.';
   return SEQ.map((c, i) => {
     let label: string;

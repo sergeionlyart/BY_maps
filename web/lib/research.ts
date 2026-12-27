@@ -14,6 +14,16 @@ export interface ResearchEntry {
   artifact?: { file: string; version: string; sizeKb: number };
 }
 
+// В клиентские компоненты попадают только данные выпуска. Полный каталог
+// с архивными версиями и контрольными суммами читают тесты публикации.
+function release(slug: string, version: string, sizeKb: number) {
+  const directory = `by-maps-${slug}-v${version}`;
+  return { version, sizeKb, directory, file: `${directory}.zip` };
+}
+
+export const AGING_ARTIFACT = release('aging', '1.0.3', 712);
+export const NIGHTLIGHTS_ARTIFACT = release('nightlights', '2.1.2', 4645);
+
 export const RESEARCH: ResearchEntry[] = [
   {
     slug: 'zipf',
@@ -33,7 +43,7 @@ export const RESEARCH: ResearchEntry[] = [
       'Где и когда возрастная структура делает депопуляцию самоподдерживающейся — естественная убыль даже при нулевой миграции?',
     status: 'published',
     stage: 4,
-    artifact: { file: 'by-maps-aging-v1.0.3.zip', version: '1.0.3', sizeKb: 712 },
+    artifact: AGING_ARTIFACT,
   },
   {
     slug: 'wages',
@@ -93,7 +103,7 @@ export const RESEARCH: ResearchEntry[] = [
       'Что 33 года ночной светимости (DMSP + VIIRS) говорят о расхождении света и официального населения — и как выглядела бы карта света при трёх сценариях прогноза?',
     status: 'published',
     stage: 7,
-    artifact: { file: 'by-maps-nightlights-v2.1.2.zip', version: '2.1.2', sizeKb: 4645 },
+    artifact: NIGHTLIGHTS_ARTIFACT,
   },
   {
     slug: 'shocks',

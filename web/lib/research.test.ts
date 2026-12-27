@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import catalog from '../public/artifacts/catalog.json';
+import { artifactDataset } from './artifactsSeo';
 import { RESEARCH } from './research';
 
 describe('реестр исследований', () => {
@@ -25,6 +27,21 @@ describe('реестр исследований', () => {
       const pkg = r.artifactSlug ?? r.slug;
       expect(r.artifact!.file).toBe(`by-maps-${pkg}-v${r.artifact!.version}.zip`);
       expect(r.artifact!.file).toMatch(/^by-maps-[a-z][a-z-]*[a-z]-v\d+\.\d+\.\d+\.zip$/);
+    }
+  });
+
+  it('пакеты исследований и Dataset совпадают с текущими ZIP в каталоге', () => {
+    for (const r of RESEARCH.filter((x) => x.status === 'published')) {
+      const current = catalog.packages.find((p) => p.file === r.artifact!.file);
+      expect(current, r.slug).toBeDefined();
+      expect(r.artifact!.version, r.slug).toBe(current!.version);
+      for (const lang of ['ru', 'be'] as const) {
+        const path = `${lang === 'be' ? '/be' : ''}/artifacts/${r.slug}`;
+        expect(artifactDataset(r.slug, lang, path), path).toMatchObject({
+          version: current!.version,
+          distribution: [{ contentUrl: current!.url }],
+        });
+      }
     }
   });
 });

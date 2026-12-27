@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { NIGHTLIGHTS_ARTIFACT as current } from '@/lib/research';
 import { useT, useLang } from '@/lib/i18n';
 
 export default function NightlightsArtifactBody() {
@@ -32,13 +33,13 @@ export default function NightlightsArtifactBody() {
 
       <h2>{t('Версии')}</h2>
       <div className="card">
-        <div className="card-code">v2.1.2 · 2026-07-16 · {t('git-тег')} artifact-nightlights-v2.1.2</div>
+        <div className="card-code">v{current.version} · 2026-07-16 · {t('git-тег')} artifact-nightlights-v{current.version}</div>
         <p>
           {t('Техническая пересборка: релиз R3 добавил в вендоренные параметры блок demo_layer и sha256 demo-кадров в визуальный манифест. Аналитические результаты не изменились — все контрольные метрики и допуски идентичны v2.1.1.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-nightlights-v2.1.2.zip" download>
-            ⬇ by-maps-nightlights-v2.1.2.zip (4,6 МБ)
+          <a href={`/artifacts/${current.file}`} download>
+            ⬇ {current.file} ({current.sizeKb} КБ)
           </a>
         </div>
       </div>
@@ -56,7 +57,7 @@ export default function NightlightsArtifactBody() {
       <div className="card">
         <div className="card-code">v2.1.0 · 2026-07-14 · {t('git-тег')} artifact-nightlights-v2.1.0</div>
         <p>
-          {t('MINOR: разделение аналитического и визуального слоёв (аналитические числа v2.0.0 без изменений). Визуальный ряд: 1992–2011 — шаблонная VIIRS-like реконструкция, 2012–2024 — наблюдения, 2030–2075 — модель; манифест кадров с sha256; delta-слои с единой шкалой; события и адаптивная скорость из аналитического z-скоринга (методологические переходы исключены, причины — только ручные аннотации с источником). 21 контрольная метрика.')}
+          {t('MINOR: разделение аналитического и визуального слоёв (аналитические числа v2.0.0 без изменений). Визуальный ряд: 1992–2011 — шаблонная VIIRS-like реконструкция, 2012–2024 — наблюдения, 2030–2075 — модель; манифест кадров с sha256; delta-слои с единой шкалой; события и адаптивная скорость из аналитического z-скоринга (методологические переходы исключены, причины — только ручные аннотации с источником). 20 контрольных метрик.')}
         </p>
         <div className="card-foot">
           <a href="/artifacts/by-maps-nightlights-v2.1.0.zip" download>
@@ -88,7 +89,7 @@ export default function NightlightsArtifactBody() {
       </div>
 
       <h2>{t('Состав')}</h2>
-      <pre><code>{`by-maps-nightlights-v2.1.0/
+      <pre><code>{`${current.directory}/
 ├── README.md · AGENT.md · LIMITATIONS.md · PROVENANCE.md · CHANGELOG.md
 ├── manifest.json                    машиночитаемое описание (sha256, допуски)
 ├── sources/registry.csv             83 записи: URL, лицензии, sha256 глобальных
@@ -105,15 +106,15 @@ export default function NightlightsArtifactBody() {
 ├── code/run.sh                      единственная точка входа (~10 секунд)
 ├── web/public/data/nightlights_v2.json        итог лендинга
 ├── web/public/data/nightlights/     манифест кадров, события, аннотации
-└── checks/                          инварианты, 21 контрольная метрика, chksums`}</code></pre>
+└── checks/                          инварианты, 20 контрольных метрик, chksums`}</code></pre>
 
       <h2>{t('Быстрая проверка')}</h2>
-      <pre><code>{`unzip by-maps-nightlights-v2.1.0.zip && cd by-maps-nightlights-v2.1.0
+      <pre><code>{`unzip ${current.file} && cd ${current.directory}
 bash code/run.sh          # только стандартная библиотека Python >= 3.10
 # == 1/6 Гармонизация ==   == 2/6 Эластичности ==
 # == 3/6 Финальный набор == == 4/6 События и адаптивная скорость ==
 # == 5/6 Инварианты ==      == 6/6 Сверка с заявленными результатами ==
-# Все 21 контрольных метрик воспроизведены в допусках.`}</code></pre>
+# Все 20 контрольных метрик воспроизведены в допусках.`}</code></pre>
 
       <p className="hint">
         {t('Живая версия — ')}<Link href={p('/research/nightlights')}>{p('/research/nightlights')}</Link>
