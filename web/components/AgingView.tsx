@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DataFile } from '@/lib/types';
+import { useTerritoryNames } from '@/lib/useTerritoryNames';
 import { formatNumber } from '@/lib/series';
 import { CAT } from '@/lib/scales';
-import { useT } from '@/lib/i18n';
+import { useT, useLang } from '@/lib/i18n';
+import { mapHref, replaceViewParams } from '@/lib/navigation';
 import { releaseFor } from '@/lib/releases';
 import MethodDrawer from './MethodDrawer';
 
@@ -290,7 +291,8 @@ export default function AgingView() {
   const t = useT();
   const [aging, setAging] = useState<AgingData | null>(null);
   const [geo, setGeo] = useState<GeoFeature[] | null>(null);
-  const [names, setNames] = useState<Record<string, string>>({});
+  const lang = useLang();
+  const names = useTerritoryNames(lang);
   const [mode, setMode] = useState<Mode>('share65');
   // диплинк ?sel=<id> с карточки территории
   const [sel, setSel] = useState<string>(() => {
@@ -301,11 +303,6 @@ export default function AgingView() {
   useEffect(() => {
     fetch('/data/aging.json').then((r) => r.json()).then(setAging);
     fetch('/data/geo/adm2.geojson').then((r) => r.json()).then((g) => setGeo(g.features));
-    fetch('/data/data.json').then((r) => r.json()).then((d: DataFile) => {
-      const m: Record<string, string> = {};
-      for (const t of Object.values(d.territories)) m[t.id] = t.ru;
-      setNames(m);
-    });
   }, []);
 
   const stats = useMemo(() => {
@@ -323,15 +320,13 @@ export default function AgingView() {
   const rec = aging.territories[sel] ?? aging.territories['r-svislacki'];
   const selId = aging.territories[sel] ? sel : 'r-svislacki';
   const raionIds = Object.keys(aging.territories).filter((t) => t.startsWith('r-'))
-    .sort((a, b) => (names[a] ?? a).localeCompare(names[b] ?? b, 'ru'));
+    .sort((a, b) => (names[a] ?? a).localeCompare(names[b] ?? b, lang));
   const otherIds = Object.keys(aging.territories).filter((t) => !t.startsWith('r-'))
-    .sort((a, b) => (names[a] ?? a).localeCompare(names[b] ?? b, 'ru'));
+    .sort((a, b) => (names[a] ?? a).localeCompare(names[b] ?? b, lang));
 
   const select = (id: string) => {
     setSel(id);
-    const url = new URL(window.location.href);
-    url.searchParams.set('sel', id);
-    window.history.replaceState(null, '', url);
+    replaceViewParams({ sel: id });
   };
 
   return (
@@ -381,7 +376,7 @@ export default function AgingView() {
           <div className="chart-title">
             {t('Пирамида:')} {names[selId] ?? selId}
             {' · '}
-            <a href={`/map?sel=${selId}`}>{t('показать на карте')}</a>
+            <a href={mapHref(selId, lang)}>{t('показать на карте')}</a>
           </div>
           <div className="controls" style={{ margin: '2px 0 6px' }}>
             <select value={selId} onChange={(e) => select(e.target.value)} aria-label={t('территория')}>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import MethodDrawer from './MethodDrawer';
-import { useT, useLang } from '@/lib/i18n';
+import { useT, useLang, useLocalizedHref } from '@/lib/i18n';
 import { SEAM_MODEL_NOTE } from '@/lib/seam';
 import { releaseFor } from '@/lib/releases';
 
@@ -99,8 +99,8 @@ function verdictClass(v: string): string {
 export default function SeamView() {
   const current = releaseFor('seam');
   const t = useT();
-  const be = useLang() === 'be';
-  const p = (path: string) => (be ? '/be' + path : path);
+  const lang = useLang();
+  const p = useLocalizedHref();
   const [data, setData] = useState<SeamData | null>(null);
   const [failed, setFailed] = useState(false);
   const [missing, setMissing] = useState<Record<string, boolean>>({});
@@ -275,7 +275,7 @@ export default function SeamView() {
       </div>
       <p className="hint" style={{ marginTop: 8 }}>
         {t('τ — значение у соседа минус значение в Беларуси на линии границы. Жирным выделены оценки при p < 0,05, в скобках указана ошибка с кластеризацией по блокам 25×25 км.')}{' '}
-        {be ? SEAM_MODEL_NOTE.be : SEAM_MODEL_NOTE.ru}{' '}
+        {SEAM_MODEL_NOTE[lang]}{' '}
         {t('По пререгистрации устойчивость проверяли с окнами 15 и 50 км и равномерным ядром. Дополнительно вернули в выборку городские ядра и Чернобыльскую зону. После фиксации плана проверили подучастки 1°×1°, ложные границы ±30 км, исключение 10 км для DMSP и контроль только застройкой. Все 660 оценок есть в estimates.csv пакета.')}
       </p>
 

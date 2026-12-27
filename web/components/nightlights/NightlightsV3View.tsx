@@ -11,13 +11,14 @@
  * карточка района. Числа — только из аналитического слоя.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import MethodDrawer from '../MethodDrawer';
 import Stage, { type Layer } from './Stage';
 import Timeline from './Timeline';
 import EventCard from './EventCard';
 import LongSpark from './LongSpark';
 import { useT, useLang } from '@/lib/i18n';
+import { mapHref, replaceViewParams } from '@/lib/navigation';
 import { releaseFor } from '@/lib/releases';
 import CasesBlock from './CasesBlock';
 import { useNlData, stopsOf, frameAsset, deltaAsset, sourceTypeOf,
@@ -67,7 +68,7 @@ export default function NightlightsV3View() {
   const [demoFuture, setDemoFuture] = useState(false);
   const [openCase, setOpenCase] = useState<string | null>(null);
   const [cardDismissed, setCardDismissed] = useState<number | null>(null);
-  const initDone = useRef(false);
+  const [urlReady, setUrlReady] = useState(false);
 
   const stops = useMemo(() => (data ? stopsOf(data.night) : []), [data]);
   const year = stops[idx] ?? 2024;
@@ -75,8 +76,8 @@ export default function NightlightsV3View() {
 
   // deep-link: чтение при загрузке
   useEffect(() => {
-    if (!data || initDone.current) return;
-    initDone.current = true;
+    if (!data || urlReady) return;
+    setUrlReady(true);
     const q = new URLSearchParams(window.location.search);
     const wantY = Number(q.get('year'));
     const st = stopsOf(data.night);
@@ -99,7 +100,7 @@ export default function NightlightsV3View() {
     if (cs && data.candidates.some((c) => c.id === cs)) {
       const cand = data.candidates.find((c) => c.id === cs)!;
       setOpenCase(cs);
-      setSel(cand.zones[0]);
+      if (!q.get('sel')) setSel(cand.zones[0]);
       let best = 0, dist = 1e9;
       st.forEach((y, i) => {
         const d = Math.abs(y - cand.period[1]);
@@ -107,29 +108,16 @@ export default function NightlightsV3View() {
       });
       if (!wantY) setIdx(best);
     }
-  }, [data]);
+  }, [data, urlReady]);
 
-  // deep-link: запись. С дебаунсом: браузеры лимитируют replaceState
-  // (~100 вызовов за 10 c, дальше SecurityError) - скраббинг слайдера
-  // без дебаунса ронял страницу (тот же баг чинился в PyramidView).
   useEffect(() => {
-    if (!data) return;
-    const id = window.setTimeout(() => {
-      const url = new URL(window.location.href);
-      url.searchParams.set('year', String(year));
-      url.searchParams.set('scenario', scn);
-      url.searchParams.set('jumpoff', jmp);
-      url.searchParams.set('mode', mode);
-      url.searchParams.set('layer', demoFuture ? 'demographic' : layer);
-      if (sel) url.searchParams.set('sel', sel); else url.searchParams.delete('sel');
-      if (openCase) url.searchParams.set('case', openCase);
-      else url.searchParams.delete('case');
-      try {
-        window.history.replaceState(null, '', url);
-      } catch { /* лимит истории - следующая запись догонит */ }
-    }, 350);
-    return () => window.clearTimeout(id);
-  }, [data, year, scn, jmp, mode, layer, sel, demoFuture, openCase]);
+    if (!urlReady) return;
+    return replaceViewParams({
+      year, scenario: scn, jumpoff: jmp, mode,
+      layer: demoFuture ? 'demographic' : layer,
+      sel, case: openCase,
+    });
+  }, [urlReady, year, scn, jmp, mode, layer, sel, demoFuture, openCase]);
 
   const evByYear = useMemo(() => {
     const m: Record<number, NlEvent[]> = {};
@@ -392,7 +380,7 @@ export default function NightlightsV3View() {
       {rec && sel && (
         <div className="chart-block">
           <div className="chart-title">
-            {names[sel] ?? sel} · <a href={`/map?sel=${sel}`}>{t('на карту')}</a>
+            {names[sel] ?? sel} · <a href={mapHref(sel, lang)}>{t('на карту')}</a>
             {t(' — доля в свете против доли в населении, 1992–2075')}
           </div>
           <LongSpark row={rec} night={night} scn={scn} jmp={jmp} />

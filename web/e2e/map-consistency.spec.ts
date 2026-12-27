@@ -29,7 +29,7 @@ for (const [path, label, unit] of [
     await expect(page.locator('.timebar input')).toHaveValue('2019');
     const card = page.locator('.side .stat-tile').filter({ hasText: label });
     await expect(card.locator('.st-value')).toHaveText('35,7');
-    await hoverTerritory(page, 0.752, 0.77, /Гомельск/);
+    await hoverTerritory(page, 0.752, 0.77, path === '/map' ? /^Гомельский район$/ : /^Гомельскі раён$/);
     await expect.soft(page.locator('.map-tooltip .tt-val')).toContainText(`35,7 ${unit}`);
     await expect(page.locator('.map-legend .lg-row').filter({ has: page.locator('.lg-swatch') }).last())
       .toHaveText(/≥\s*35$/);

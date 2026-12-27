@@ -9,7 +9,7 @@ import { releaseFor, resolveDownloadLinks } from '@/lib/releases';
 import Markdown from '@/components/Markdown';
 import PyramidView from '@/components/PyramidView';
 import AuthorCard from '@/components/AuthorCard';
-import { useT, useLang } from '@/lib/i18n';
+import { useT, useLang, useLocalizedHref } from '@/lib/i18n';
 import type { ParsedPyramidContent } from '@/lib/pyramidContent';
 
 export default function PyramidBody({ parsed }: {
@@ -17,7 +17,7 @@ export default function PyramidBody({ parsed }: {
 }) {
   const t = useT();
   const lang = useLang();
-  const p = (path: string) => (lang === 'be' ? '/be' + path : path);
+  const p = useLocalizedHref();
   return (
     <div className="page">
       <div className="page-breadcrumb">

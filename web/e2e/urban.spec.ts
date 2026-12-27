@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 /**
  * Страница /research/urban-overhang (INF-12): загрузка без ошибок,
- * секции и фолбэк-таблицы, deep-link ?city= (запись с дебаунсом),
+ * секции и фолбэк-таблицы, deep-link ?city=,
  * переключение кейсов, BE-паритет, мобильный без горизонтального скролла.
  */
 
@@ -32,12 +32,15 @@ test('загрузка: счётчики, все секции, канва гер
   expect(errors).toEqual([]);
 });
 
-test('deep-link ?city= восстанавливает выбор; выбор пишется в URL с дебаунсом', async ({ page }) => {
+test('deep-link ?city= восстанавливает выбор; выбор сразу попадает в ссылки смены языка', async ({ page }) => {
   await page.goto('/research/urban-overhang?city=c-minsk');
   await expect(page.locator('.urban-controls select').first()).toHaveValue('c-minsk');
-  // смена кейса меняет город и (с дебаунсом) URL
+  // смена кейса меняет город и URL
   await page.getByRole('button', { name: /Северо-восток/ }).first().click();
-  await expect.poll(() => page.url(), { timeout: 3000 }).toContain('city=c-krychau');
+  expect(page.url()).toContain('city=c-krychau');
+  await expect(page.locator('.lang-switch a[hreflang="be"]')).toHaveAttribute(
+    'href', '/be/research/urban-overhang?city=c-krychau',
+  );
 });
 
 test('фолбэк-таблицы открываются (текстовая альтернатива)', async ({ page }) => {

@@ -213,8 +213,8 @@ export default function ConfidenceMap({
   }, [shown, selected]);
 
   const tableRows = useMemo(
-    () => [...cities].sort((a, b) => a.ru.localeCompare(b.ru, 'ru')),
-    [cities],
+    () => [...cities].sort((a, b) => name(a).localeCompare(name(b), lang)),
+    [cities, lang],
   );
 
   const qCount = useMemo(() => {

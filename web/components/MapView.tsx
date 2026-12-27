@@ -25,7 +25,8 @@ import { excludesCenters, relativeChange, territoryReading } from '@/lib/metrics
 import { nearestPoint, formatNumber, formatPct, formatCompact, DTYPE_LABEL } from '@/lib/series';
 import { colorFor, legendStops, cityColor, cityRadius } from '@/lib/scales';
 import { useMedia } from '@/lib/useMedia';
-import { useT } from '@/lib/i18n';
+import { useLang, useT } from '@/lib/i18n';
+import { territoryName } from '@/lib/territoryName';
 
 interface Props {
   data: DataFile;
@@ -92,6 +93,7 @@ export default function MapView(props: Props) {
   const [legendOpen, setLegendOpen] = useState(false);
   // перевод строк: t = territory во вложенных функциях, поэтому берём tr
   const tr = useT();
+  const lang = useLang();
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -357,7 +359,7 @@ export default function MapView(props: Props) {
     const q90 = showInterval ? forecastAt(forecast, id, scenario, year, 'q90', jumpoff) : null;
     return (
       <>
-        <div className="tt-name">{t.ru}</div>
+        <div className="tt-name">{territoryName(t, lang)}</div>
         <div className="tt-val">
           {population == null ? (
             inForecast ? tr('прогноза нет') : <>{tr('нет данных на')} {year} {tr('год')}</>

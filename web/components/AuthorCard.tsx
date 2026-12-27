@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { localizedHref } from '@/lib/navigation';
 import Avatar from '@/components/Avatar';
 
 /** Переиспользуемая карточка автора / бренд-CTA (релиз 1.2, B-1/B-5).
@@ -11,7 +12,7 @@ type Lang = 'ru' | 'be';
 type Variant = 'full' | 'compact' | 'callout';
 
 const T: Record<Lang, {
-  name: string; role: string; authorHref: string;
+  name: string; role: string;
   about: string; write: string;
   compactBlurb: string; fullCta: string;
   calloutTitle: string; calloutText: string; calloutCta: string;
@@ -20,7 +21,6 @@ const T: Record<Lang, {
   ru: {
     name: 'Сергей Авдейчик',
     role: 'к.т.н., AI/ML-инженер',
-    authorHref: '/author',
     about: 'Об авторе →',
     write: 'Написать',
     compactBlurb: 'Проект сделан связкой OSINT + LLM-агенты + проверяемые артефакты.',
@@ -34,7 +34,6 @@ const T: Record<Lang, {
   be: {
     name: 'Сяргей Аўдзейчык',
     role: 'к.т.н., AI/ML-інжынер',
-    authorHref: '/be/author',
     about: 'Пра аўтара →',
     write: 'Напісаць',
     compactBlurb: 'Праект зроблены звязкай OSINT + LLM-агенты + правяральныя артэфакты.',
@@ -72,7 +71,7 @@ export default function AuthorCard({ variant = 'compact', lang = 'ru' }: { varia
           <div className="ac-role">{t.role}</div>
           <p className="ac-cta">{t.fullCta}</p>
           <div className="ac-actions">
-            <Link className="btn primary ac-btn" href={t.authorHref}>{t.about}</Link>
+            <Link className="btn primary ac-btn" href={localizedHref('/author', lang)}>{t.about}</Link>
             <a className="btn ac-btn" href={mailto(t.subjWrite)}>{t.write}</a>
           </div>
         </div>
@@ -89,7 +88,7 @@ export default function AuthorCard({ variant = 'compact', lang = 'ru' }: { varia
           <strong>{t.name}</strong> — {t.role}. {t.compactBlurb}
         </p>
         <div className="ac-actions">
-          <Link className="btn ac-btn" href={t.authorHref}>{t.about}</Link>
+          <Link className="btn ac-btn" href={localizedHref('/author', lang)}>{t.about}</Link>
           <a className="btn ac-btn" href={mailto(t.subjWrite)}>{t.write}</a>
         </div>
       </div>

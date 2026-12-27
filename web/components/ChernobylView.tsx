@@ -6,7 +6,9 @@ import { seriesPoints } from '@/lib/series';
 import { CAT } from '@/lib/scales';
 import LineChart, { ChartSeries } from './LineChart';
 import MethodDrawer from './MethodDrawer';
-import { useT } from '@/lib/i18n';
+import { useT, useLang } from '@/lib/i18n';
+import { mapHref, replaceViewParams } from '@/lib/navigation';
+import { territoryName } from '@/lib/territoryName';
 import { releaseFor } from '@/lib/releases';
 
 interface Pair {
@@ -69,20 +71,21 @@ export default function ChernobylView() {
 
   // Переводчик: именуем tr, т.к. локальная t ниже — это data.territories.
   const tr = useT();
+  const lang = useLang();
 
   if (!cher || !data || !pair) return <p className="hint">{tr('Загрузка данных…')}</p>;
 
   const t = data.territories;
+  const name = (id: string) => territoryName(t[id], lang);
+  const shortName = (id: string) => name(id).replace(/ (район|раён)$/, '');
   const chart: ChartSeries[] = [
-    { name: `${pair.ru} (${tr('класс')} ${pair.klass})`, color: AFF_COLOR, points: indexSeries(t[pair.id], cher.baseYear) },
-    { name: `${pair.controlRu} (${tr('контроль')})`, color: CAT[0], points: indexSeries(t[pair.control], cher.baseYear) },
+    { name: `${name(pair.id)} (${tr('класс')} ${pair.klass})`, color: AFF_COLOR, points: indexSeries(t[pair.id], cher.baseYear) },
+    { name: `${name(pair.control)} (${tr('контроль')})`, color: CAT[0], points: indexSeries(t[pair.control], cher.baseYear) },
   ];
 
   const select = (id: string) => {
     setSel(id);
-    const url = new URL(window.location.href);
-    url.searchParams.set('sel', id);
-    window.history.replaceState(null, '', url);
+    replaceViewParams({ sel: id });
   };
 
   const gap = (p: Pair): number | null => {
@@ -107,7 +110,7 @@ export default function ChernobylView() {
       <div className="stat-row">
         <div className="stat-tile">
           <div className="st-label">{tr('Зона эвакуации/отселения (класс 1)')}</div>
-          <div className="st-value">{k1.map((p) => p.ru.replace(' район', '')).join(', ')}</div>
+          <div className="st-value">{k1.map((p) => shortName(p.id)).join(', ')}</div>
           <div className="st-delta">{tr('эвакуация 1986 г.; ныне — Полесский заповедник')}</div>
         </div>
         <div className="stat-tile">
@@ -124,20 +127,20 @@ export default function ChernobylView() {
 
       <div className="chart-block">
         <div className="chart-title">
-          {tr('Население, индекс: перепись')} {cher.baseYear} = 100 · {pair.ru} {tr('против контроля')}
+          {tr('Население, индекс: перепись')} {cher.baseYear} = 100 · {name(pair.id)} {tr('против контроля')}
           {' · '}
-          <a href={`/map?sel=${pair.id}`}>{tr('показать на карте')}</a>
+          <a href={mapHref(pair.id, lang)}>{tr('показать на карте')}</a>
         </div>
         <div className="controls" style={{ margin: '2px 0 6px' }}>
           <select value={pair.id} onChange={(e) => select(e.target.value)} aria-label={tr('пара район-контроль')}>
             <optgroup label={`${tr('Класс 1 —')} ${cher.classLabels['1']}`}>
               {cher.pairs.filter((p) => p.klass === 1).map((p) => (
-                <option key={p.id} value={p.id}>{p.ru} ↔ {p.controlRu}</option>
+                <option key={p.id} value={p.id}>{name(p.id)} ↔ {name(p.control)}</option>
               ))}
             </optgroup>
             <optgroup label={`${tr('Класс 2 —')} ${cher.classLabels['2']}`}>
               {cher.pairs.filter((p) => p.klass === 2).map((p) => (
-                <option key={p.id} value={p.id}>{p.ru} ↔ {p.controlRu}</option>
+                <option key={p.id} value={p.id}>{name(p.id)} ↔ {name(p.control)}</option>
               ))}
             </optgroup>
           </select>
@@ -158,9 +161,9 @@ export default function ChernobylView() {
 
       <div className="stat-row">
         <div className="stat-tile">
-          <div className="st-label">{pair.ru}: {tr('население 2019 к 1979')}</div>
+          <div className="st-label">{name(pair.id)}: {tr('население 2019 к 1979')}</div>
           <div className="st-value">{idx2019(t[pair.id], pair.pop1979)?.toFixed(0)}%</div>
-          <div className="st-delta down">{tr('контроль')} ({pair.controlRu}): {idx2019(t[pair.control], pair.controlPop1979)?.toFixed(0)}%</div>
+          <div className="st-delta down">{tr('контроль')} ({name(pair.control)}): {idx2019(t[pair.control], pair.controlPop1979)?.toFixed(0)}%</div>
         </div>
         {pair.closedHa != null && (
           <div className="stat-tile">
@@ -195,11 +198,11 @@ export default function ChernobylView() {
               return (
                 <tr key={p.id} className={p.id === pair.id ? 'sel' : ''}
                   onClick={() => select(p.id)} style={{ cursor: 'pointer' }}>
-                  <td>{p.ru.replace(' район', '')}</td>
+                  <td>{shortName(p.id)}</td>
                   <td>{p.klass}</td>
                   <td>{p.closedHa != null ? Math.round(p.closedHa / 100) : '—'}</td>
                   <td>{npSum(p.np2016)} → {npSum(p.np2021)}</td>
-                  <td>{p.controlRu.replace(' район', '')}</td>
+                  <td>{shortName(p.control)}</td>
                   <td className={g != null && g < 0 ? 'neg' : 'pos'}>
                     {g != null ? `${g > 0 ? '+' : ''}${g.toFixed(0)} ${tr('п.п.')}` : '—'}
                   </td>

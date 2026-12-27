@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DataFile } from '@/lib/types';
-import { useT } from '@/lib/i18n';
+import { useTerritoryNames } from '@/lib/useTerritoryNames';
+import { useT, useLang } from '@/lib/i18n';
+import { mapHref, replaceViewParams } from '@/lib/navigation';
 import { releaseFor } from '@/lib/releases';
 import MethodDrawer from './MethodDrawer';
 
@@ -347,7 +348,8 @@ export default function MigrationView() {
   const current = releaseFor('migration');
   const [mig, setMig] = useState<MigrationData | null>(null);
   const [geo, setGeo] = useState<GeoFeature[] | null>(null);
-  const [names, setNames] = useState<Record<string, string>>({});
+  const lang = useLang();
+  const names = useTerritoryNames(lang);
   const [period, setPeriod] = useState<'rate1519' | 'rate2425'>('rate1519');
   const [sel, setSel] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
@@ -358,11 +360,6 @@ export default function MigrationView() {
     fetch('/data/migration.json').then((r) => r.json()).then(setMig);
     fetch('/data/geo/adm2.geojson').then((r) => r.json()).then((g) => setGeo(
       g.features.filter((f: GeoFeature) => f.properties.id.startsWith('r-'))));
-    fetch('/data/data.json').then((r) => r.json()).then((d: DataFile) => {
-      const m: Record<string, string> = {};
-      for (const t of Object.values(d.territories)) m[t.id] = t.ru;
-      setNames(m);
-    });
   }, []);
 
   const t = useT();
@@ -371,9 +368,7 @@ export default function MigrationView() {
 
   const select = (id: string) => {
     setSel(id);
-    const url = new URL(window.location.href);
-    url.searchParams.set('sel', id);
-    window.history.replaceState(null, '', url);
+    replaceViewParams({ sel: id });
   };
 
   const ext = mig.external;
@@ -457,7 +452,7 @@ export default function MigrationView() {
       {rec && sel && (
         <div className="stat-row">
           <div className="stat-tile">
-            <div className="st-label">{names[sel] ?? sel} · <a href={`/map?sel=${sel}`}>{t('на карту')}</a></div>
+            <div className="st-label">{names[sel] ?? sel} · <a href={mapHref(sel, lang)}>{t('на карту')}</a></div>
             <div className="st-value">
               {rec.rate1519 != null ? `${rec.rate1519 > 0 ? '+' : ''}${rec.rate1519} ‰` : '—'}
             </div>

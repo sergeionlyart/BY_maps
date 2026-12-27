@@ -2,7 +2,7 @@
 
 import ArtifactDownload from './ArtifactDownload';
 import Link from 'next/link';
-import { useT, useLang } from '@/lib/i18n';
+import { useT, useLang, useLocalizedHref } from '@/lib/i18n';
 import { releaseFor } from '@/lib/releases';
 
 const current = releaseFor('nightlights');
@@ -11,7 +11,7 @@ const divergence = releaseFor('nightlights-divergence');
 export default function NightlightsArtifactBody() {
   const t = useT();
   const be = useLang() === 'be';
-  const p = (path: string) => (be ? '/be' + path : path);
+  const p = useLocalizedHref();
   return (
     <div className="page">
       <div className="page-breadcrumb">

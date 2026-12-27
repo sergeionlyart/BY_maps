@@ -7,6 +7,7 @@
  */
 
 import { useT, useLang } from '@/lib/i18n';
+import { localizedHref } from '@/lib/navigation';
 import type { Annotations, NlEvent } from '@/lib/nightlightsV3';
 import { fmtPct } from '@/lib/nightlightsV3';
 
@@ -77,7 +78,7 @@ export default function EventCard({ ev, names, annotations, onClose }: {
       {anyAnn ? (
         <p className="nlv3-card-ann">
           {lang === 'be' ? anyAnn.be : anyAnn.ru}{' '}
-          <a href={anyAnn.source} target={anyAnn.source.startsWith('/') ? undefined : '_blank'}
+          <a href={localizedHref(anyAnn.source, lang)} target={anyAnn.source.startsWith('/') ? undefined : '_blank'}
             rel="noreferrer">{t('Источник')}</a>
         </p>
       ) : (ev.kind === 'regional_change' || ev.kind === 'national_change') && (

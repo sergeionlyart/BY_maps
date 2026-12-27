@@ -1,39 +1,29 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import Link from 'next/link';
 import type { LandingFacts } from '@/lib/publicationFacts';
 import { RESEARCH } from '@/lib/research';
 import BelarusOutline from '@/components/BelarusOutline';
 import AuthorCard from '@/components/AuthorCard';
-import { useT, useLang } from '@/lib/i18n';
+import { useT, useLang, useLocalizedHref } from '@/lib/i18n';
+import { localizedHref } from '@/lib/navigation';
 
 // U-01: домашний маршрут «/» — нарративный лендинг (без интерактивной карты).
 // Карта переехала на «/map». Старые диплинки «/?sel=<id>» перенаправляем туда.
 export default function LandingBody({ facts }: { facts: LandingFacts }) {
-  // читаем ?sel синхронно, чтобы не мигнуть лендингом перед редиректом
-  const [redirecting] = useState(() =>
-    typeof window !== 'undefined' &&
-    !!new URLSearchParams(window.location.search).get('sel'));
-
-  // ПЕРВЫЙ эффект — гвард редиректа старых диплинков на /map
-  // (на белорусской версии — на /be/map, сохраняя язык)
-  useEffect(() => {
-    if (
-      typeof window !== 'undefined' &&
-      new URLSearchParams(window.location.search).get('sel')
-    ) {
-      const mapPath = window.location.pathname.startsWith('/be') ? '/be/map' : '/map';
-      window.location.replace(mapPath + window.location.search);
-    }
-  }, []);
-
   const t = useT();
   const lang = useLang();
-  // Внутренние ссылки должны вести на версию текущего языка.
-  const p = (path: string) => (lang === 'be' ? '/be' + path : path);
+  const p = useLocalizedHref();
 
-  if (redirecting) return null;
+  // Старые ссылки на район сохраняют язык, параметры и якорь.
+  useEffect(() => {
+    const { search, hash } = window.location;
+    if (new URLSearchParams(search).get('sel')) {
+      window.location.replace(localizedHref('/map' + search + hash, lang));
+    }
+  }, [lang]);
+
   const maxMinsk = Math.max(...facts.points);
 
   return (

@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useT } from '@/lib/i18n';
+import { useLang, useT } from '@/lib/i18n';
+import { territoryName } from '@/lib/territoryName';
+import { localizedHref } from '@/lib/navigation';
 import type { DataFile, Territory, RaionMode } from '@/lib/types';
 import type { ForecastFile, ScenarioId, JumpoffId } from '@/lib/forecast';
 import { forecastAt, hasAdjusted, FORECAST_START, SCENARIO_LABEL, SCENARIO_STYLE } from '@/lib/forecast';
@@ -50,19 +52,16 @@ const FLAG_LABEL: Record<string, string> = {
 
 export default function TerritoryCard({ data, forecast, scenario = 'base', jumpoff = 'official', id, year, baseYear, raionMode, compare, onCompareAdd, onSelect }: Props) {
   const tl = useT();
+  const lang = useLang();
   const t: Territory | undefined = id ? data.territories[id] : data.territories['BY'];
-  const [inChernobyl, setInChernobyl] = useState(false);
-  const tid = t?.id;
-  const tlevel = t?.level;
+  const [chernobylIds, setChernobylIds] = useState<Set<string> | null>(null);
+  const isRaion = t?.level === 'raion';
   useEffect(() => {
+    if (!isRaion || chernobylIds) return;
     let alive = true;
-    if (tlevel === 'raion' && tid) {
-      loadCherIds().then((ids) => alive && setInChernobyl(ids.has(tid)));
-    } else {
-      setInChernobyl(false);
-    }
+    loadCherIds().then((ids) => { if (alive) setChernobylIds(ids); });
     return () => { alive = false; };
-  }, [tid, tlevel]);
+  }, [isRaion, chernobylIds]);
   if (!t) return <p className="hint">{tl('Выберите территорию на карте.')}</p>;
 
   const context = { data, forecast, scenario, jumpoff, raionMode };
@@ -78,6 +77,10 @@ export default function TerritoryCard({ data, forecast, scenario = 'base', jumpo
 
   const breakdown = t.level === 'raion' ? raionBreakdown(data, t, histYear) : null;
 
+  const centerCities = (t.center ?? []).map((cid) => data.territories[cid]).filter(Boolean);
+  const centerNames = centerCities.map((c) => territoryName(c, lang)).join(', ');
+  const researchHref = (slug: string) => localizedHref(`/research/${slug}?sel=${encodeURIComponent(t.id)}`, lang);
+
   const chart: ChartSeries[] = [];
   chart.push({
     name: t.level === 'raion' ? tl('Весь район') : tl('Население'),
@@ -85,15 +88,13 @@ export default function TerritoryCard({ data, forecast, scenario = 'base', jumpo
     points: seriesPoints(t.pop).map((p) => ({ year: p.year, value: p.value, major: p.dtype === 'c' })),
   });
   if (t.level === 'raion' && breakdown && breakdown.centers.length) {
-    const centerSeries = breakdown.centers
-      .map((c) => data.territories[c.id])
-      .filter((c) => c && Object.keys(c.pop).length > 1);
+    const centerSeries = centerCities.filter((c) => Object.keys(c.pop).length > 1);
     if (centerSeries.length) {
       // суммарная серия центров: по годам, где есть данные у всех
       const years = Object.keys(centerSeries[0].pop)
         .filter((y) => centerSeries.every((c) => y in c.pop));
       chart.push({
-        name: breakdown.centers.length > 1 ? tl('Городские центры') : `${breakdown.centers[0].ru} (${tl('центр')})`,
+        name: breakdown.centers.length > 1 ? tl('Городские центры') : `${centerNames} (${tl('центр')})`,
         color: CAT[1],
         points: years
           .map((y) => ({
@@ -132,13 +133,11 @@ export default function TerritoryCard({ data, forecast, scenario = 'base', jumpo
     });
   }
 
-  const centerCities = (t.center ?? []).map((cid) => data.territories[cid]).filter(Boolean);
-
   return (
     <div>
-      <h2 className="terr-title">{t.ru}</h2>
+      <h2 className="terr-title">{territoryName(t, lang)}</h2>
       <div className="terr-sub">
-        {tl(LEVEL_LABEL[t.level])}{t.be !== t.ru ? ` · ${tl('бел.')} ${t.be}` : ''}
+        {tl(LEVEL_LABEL[t.level])}{lang === 'ru' && t.be !== t.ru ? ` · ${tl('бел.')} ${t.be}` : ''}
         {t.area ? ` · ${t.area.toLocaleString('ru-RU')} км²` : ''}
       </div>
 
@@ -213,9 +212,7 @@ export default function TerritoryCard({ data, forecast, scenario = 'base', jumpo
         {breakdown && breakdown.centersPop != null && breakdown.centersShare != null && (
           <div className="stat-tile">
             <div className="st-label">
-              {breakdown.centers.length > 1
-                ? `${tl('В центрах')} (${breakdown.centers.map((c) => c.ru).join(', ')})`
-                : `${tl('В центре')} (${breakdown.centers[0].ru})`}
+              {tl(breakdown.centers.length > 1 ? 'В центрах' : 'В центре')} ({centerNames})
               {projection && ` · ${histYear}`}
             </div>
             <div className="st-value">{formatNumber(breakdown.centersPop)}</div>
@@ -280,43 +277,25 @@ export default function TerritoryCard({ data, forecast, scenario = 'base', jumpo
         </button>
         {t.raion && data.territories[t.raion] && (
           <button className="btn" onClick={() => onSelect(t.raion!)}>
-            {tl('район:')} {data.territories[t.raion].ru}
+            {tl('район:')} {territoryName(data.territories[t.raion], lang)}
           </button>
         )}
         {centerCities.map((c) => (
           <button className="btn" key={c.id} onClick={() => onSelect(c.id)}>
-            {tl('центр:')} {c.ru}
+            {tl('центр:')} {territoryName(c, lang)}
           </button>
         ))}
-        {t.level === 'raion' && (
-          <a className="btn" href={`/research/aging?sel=${t.id}`}>
-            INF-02: {tl('старение района')}
-          </a>
-        )}
-        {t.level === 'raion' && (
-          <a className="btn" href={`/research/wages?sel=${t.id}`}>
-            INF-03: {tl('зарплата района')}
-          </a>
-        )}
-        {t.level === 'raion' && (
-          <a className="btn" href={`/research/access?sel=${t.id}`}>
-            INF-04: {tl('доступность района')}
-          </a>
-        )}
-        {t.level === 'raion' && (
-          <a className="btn" href={`/research/migration?sel=${t.id}`}>
-            INF-05: {tl('миграция района')}
-          </a>
-        )}
-        {t.level === 'raion' && (
-          <a className="btn" href={`/research/nightlights?sel=${t.id}`}>
-            INF-08: {tl('ночные огни')}
-          </a>
-        )}
-        {inChernobyl && (
-          <a className="btn" href={`/research/chernobyl?sel=${t.id}`}>
-            INF-07: {tl('чернобыльский след')}
-          </a>
+        {isRaion && (
+          <>
+            <a className="btn" href={researchHref('aging')}>INF-02: {tl('старение района')}</a>
+            <a className="btn" href={researchHref('wages')}>INF-03: {tl('зарплата района')}</a>
+            <a className="btn" href={researchHref('access')}>INF-04: {tl('доступность района')}</a>
+            <a className="btn" href={researchHref('migration')}>INF-05: {tl('миграция района')}</a>
+            <a className="btn" href={researchHref('nightlights')}>INF-08: {tl('ночные огни')}</a>
+            {chernobylIds?.has(t.id) && (
+              <a className="btn" href={researchHref('chernobyl')}>INF-07: {tl('чернобыльский след')}</a>
+            )}
+          </>
         )}
       </div>
 

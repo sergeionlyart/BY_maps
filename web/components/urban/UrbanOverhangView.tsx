@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLang, useT } from '@/lib/i18n';
+import { localizedHref, replaceViewParams } from '@/lib/navigation';
 import MethodDrawer from '@/components/MethodDrawer';
 import CityFootprint from '@/components/urban/CityFootprint';
 import OverhangScatter from '@/components/urban/OverhangScatter';
@@ -41,18 +42,8 @@ export default function UrbanOverhangView() {
     return () => { alive = false; };
   }, []);
 
-  // deep-link: запись ВЫБРАННОГО ГОРОДА (?city=) с дебаунсом (ловушка
-  // history.replaceState); год/слой героя в URL не кодируются
   useEffect(() => {
-    if (!selected) return;
-    const id = window.setTimeout(() => {
-      try {
-        const url = new URL(window.location.href);
-        url.searchParams.set('city', selected);
-        window.history.replaceState(null, '', url.toString());
-      } catch { /* лимит браузера на replaceState - пропускаем тик */ }
-    }, 350);
-    return () => window.clearTimeout(id);
+    if (selected) return replaceViewParams({ city: selected });
   }, [selected]);
 
   const nat = story?.national;
@@ -184,7 +175,7 @@ export default function UrbanOverhangView() {
         </ul>
         <p className="hint">
           {t('Полный список ограничений, допущений и способов их проверить — в пакете артефактов.')}{' '}
-          <Link href={lang === 'be' ? '/be/artifacts/urban-overhang' : '/artifacts/urban-overhang'}>
+          <Link href={localizedHref('/artifacts/urban-overhang', lang)}>
             {t('Скачать данные и код')}
           </Link>
         </p>

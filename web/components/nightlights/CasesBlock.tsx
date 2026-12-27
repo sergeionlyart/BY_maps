@@ -8,6 +8,7 @@
  */
 
 import { useT, useLang } from '@/lib/i18n';
+import { localizedHref } from '@/lib/navigation';
 import type { ResearchCandidate, ExternalCase } from '@/lib/nightlightsV3';
 import { fmtPct } from '@/lib/nightlightsV3';
 
@@ -110,7 +111,7 @@ export default function CasesBlock({ candidates, externalChecks, onOpen }: {
             )}
             <div className="nlv3-case-actions">
               <button className="btn" onClick={() => onOpen(c)}>{t('Показать на карте')}</button>
-              <a className="btn" href="/artifacts/nightlights" >{t('Артефакт')}</a>
+              <a className="btn" href={localizedHref('/artifacts/nightlights', lang)}>{t('Артефакт')}</a>
             </div>
           </div>
         ))}

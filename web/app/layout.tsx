@@ -28,14 +28,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ru">
+    // Для прямого входа в /be язык в HTML выставляет seo-postexport.mjs.
+    <html lang="ru" suppressHydrationWarning>
       <body>
         <LangProvider>
           <SiteNav />
           {children}
           <Footer />
+          <GoogleAnalytics />
         </LangProvider>
-        <GoogleAnalytics />
       </body>
     </html>
   );

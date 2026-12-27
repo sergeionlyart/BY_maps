@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DataFile } from '@/lib/types';
-import { useT } from '@/lib/i18n';
+import { useTerritoryNames } from '@/lib/useTerritoryNames';
+import { useT, useLang } from '@/lib/i18n';
+import { mapHref, replaceViewParams } from '@/lib/navigation';
 import { releaseFor } from '@/lib/releases';
 import MethodDrawer from './MethodDrawer';
 
@@ -239,7 +240,8 @@ export default function AccessView() {
   const current = releaseFor('access');
   const [access, setAccess] = useState<AccessData | null>(null);
   const [geo, setGeo] = useState<GeoFeature[] | null>(null);
-  const [names, setNames] = useState<Record<string, string>>({});
+  const lang = useLang();
+  const names = useTerritoryNames(lang);
   const [sel, setSel] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     return new URLSearchParams(window.location.search).get('sel');
@@ -249,11 +251,6 @@ export default function AccessView() {
     fetch('/data/access.json').then((r) => r.json()).then(setAccess);
     fetch('/data/geo/adm2.geojson').then((r) => r.json()).then((g) => setGeo(
       g.features.filter((f: GeoFeature) => f.properties.id.startsWith('r-'))));
-    fetch('/data/data.json').then((r) => r.json()).then((d: DataFile) => {
-      const m: Record<string, string> = {};
-      for (const t of Object.values(d.territories)) m[t.id] = t.ru;
-      setNames(m);
-    });
   }, []);
 
   const T = useT();
@@ -262,9 +259,7 @@ export default function AccessView() {
 
   const select = (id: string) => {
     setSel(id);
-    const url = new URL(window.location.href);
-    url.searchParams.set('sel', id);
-    window.history.replaceState(null, '', url);
+    replaceViewParams({ sel: id });
   };
 
   const t = access.territories;
@@ -398,7 +393,7 @@ export default function AccessView() {
       {rec && sel && (
         <div className="stat-row">
           <div className="stat-tile">
-            <div className="st-label">{names[sel] ?? sel} · <a href={`/map?sel=${sel}`}>{T('на карту')}</a></div>
+            <div className="st-label">{names[sel] ?? sel} · <a href={mapHref(sel, lang)}>{T('на карту')}</a></div>
             <div className="st-value">{fmtMin(rec.eff)}</div>
             <div className="st-delta">
               {T('до')} {rec.minMinsk <= rec.minObl ? T('Минска') : T(OBL_CENTER_NAME[rec.oblId] ?? rec.oblId)} — {T('пояс')} «{rec.beltEff}»; {T('до Минска')} {fmtMin(rec.minMinsk)}

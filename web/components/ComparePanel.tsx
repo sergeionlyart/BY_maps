@@ -4,7 +4,8 @@ import { useState } from 'react';
 import type { DataFile } from '@/lib/types';
 import { seriesPoints, formatCompact, formatNumber } from '@/lib/series';
 import { CAT } from '@/lib/scales';
-import { useT } from '@/lib/i18n';
+import { useLang, useT } from '@/lib/i18n';
+import { territoryName } from '@/lib/territoryName';
 import LineChart, { ChartSeries } from './LineChart';
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
 
 export default function ComparePanel({ data, compare, onRemove }: Props) {
   const t = useT();
+  const lang = useLang();
   const [mode, setMode] = useState<'abs' | 'index'>('abs');
 
   const terrs = compare.map((id) => data.territories[id]).filter(Boolean);
@@ -33,7 +35,7 @@ export default function ComparePanel({ data, compare, onRemove }: Props) {
     const pts = seriesPoints(t.pop);
     const basePt = pts.find((p) => p.year >= firstCommon);
     return {
-      name: t.ru,
+      name: territoryName(t, lang),
       color: CAT[i],
       points: pts
         .filter((p) => mode === 'abs' || p.year >= firstCommon)
@@ -51,8 +53,8 @@ export default function ComparePanel({ data, compare, onRemove }: Props) {
         {terrs.map((terr, i) => (
           <div className="compare-item" key={terr.id}>
             <span className="ci-key" style={{ background: CAT[i] }} />
-            {terr.ru}
-            <button className="ci-x" onClick={() => onRemove(terr.id)} aria-label={`${t('убрать')} ${terr.ru}`}>×</button>
+            {series[i].name}
+            <button className="ci-x" onClick={() => onRemove(terr.id)} aria-label={`${t('убрать')} ${series[i].name}`}>×</button>
           </div>
         ))}
       </div>

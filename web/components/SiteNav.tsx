@@ -1,13 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { useT } from '@/lib/i18n';
-
-/** RU↔BE — теперь каждая страница имеет двойник /be/*, поэтому маппинг общий. */
-export function toBe(p: string): string { return p === '/' ? '/be' : '/be' + p; }
-export function toRu(p: string): string { return p === '/be' ? '/' : p.slice(3); }
+import { usePathname, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { useLang, useT } from '@/lib/i18n';
+import { languageHref, localizedHref, mapHref } from '@/lib/navigation';
 
 const NAV = [
   { href: '/map', label: 'Карта' },
@@ -19,17 +16,54 @@ const NAV = [
   { href: '/about', label: 'О проекте' },
 ];
 
+function MenuLinks({ search = '', hash = '' }: { search?: string; hash?: string }) {
+  const path = usePathname();
+  const lang = useLang();
+  const t = useT();
+  const selected = new URLSearchParams(search).get('sel');
+  return (
+    <>
+      {NAV.map(it => {
+        const route = localizedHref(it.href, lang);
+        const active = path === route || path.startsWith(route + '/');
+        const href = it.href === '/map' && selected ? mapHref(selected, lang) : route;
+        return (
+          <Link key={it.href} href={href} className={active ? 'on' : ''}>
+            {t(it.label)}
+          </Link>
+        );
+      })}
+      <span className="lang-switch" aria-label={t('Язык')}>
+        <Link href={languageHref(path, 'ru', search, hash)} hrefLang="ru" className={lang === 'ru' ? 'on' : ''}>RU</Link>
+        <span className="lang-sep">|</span>
+        <Link href={languageHref(path, 'be', search, hash)} hrefLang="be" className={lang === 'be' ? 'on' : ''}>BY</Link>
+      </span>
+    </>
+  );
+}
+
+function CurrentMenuLinks() {
+  // Next отслеживает в том числе replaceState у карты и шагов истории.
+  const search = useSearchParams();
+  const path = usePathname();
+  const [hash, setHash] = useState('');
+  useEffect(() => {
+    const sync = () => setHash(window.location.hash);
+    sync();
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, [path]);
+  return <MenuLinks search={search.toString()} hash={hash} />;
+}
+
 export default function SiteNav() {
   const path = usePathname();
-  const be = path.startsWith('/be');
+  const lang = useLang();
   const t = useT();
-  const ruEquiv = be ? toRu(path) : path;
-  const beEquiv = be ? path : toBe(path);
-
   const [open, setOpen] = useState(false);
   useEffect(() => { setOpen(false); }, [path]);
 
-  const home = be ? '/be' : '/';
+  const home = localizedHref('/', lang);
 
   return (
     <nav className={`site-nav ${open ? 'nav-open' : ''}`}>
@@ -46,20 +80,10 @@ export default function SiteNav() {
       </button>
 
       <div className="site-links">
-        {NAV.map((it) => {
-          const href = be ? toBe(it.href) : it.href;
-          const active = path === href || path.startsWith(href + '/');
-          return (
-            <Link key={it.href} href={href} className={active ? 'on' : ''}>
-              {t(it.label)}
-            </Link>
-          );
-        })}
-        <span className="lang-switch" aria-label={t('Язык')}>
-          <Link href={ruEquiv} className={be ? '' : 'on'}>RU</Link>
-          <span className="lang-sep">|</span>
-          <Link href={beEquiv} className={be ? 'on' : ''}>BY</Link>
-        </span>
+        {/* В статическом HTML доступны все ссылки даже без JavaScript. */}
+        <Suspense fallback={<MenuLinks />}>
+          <CurrentMenuLinks />
+        </Suspense>
       </div>
 
       {open && <div className="nav-backdrop" onClick={() => setOpen(false)} />}
