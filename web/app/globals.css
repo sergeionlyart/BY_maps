@@ -797,7 +797,10 @@ select {
   color: var(--ink-2);
 }
 
-.method-tabs { max-width: 780px; margin-top: 20px; }
+.method-tabs {
+  max-width: 780px; margin-top: 20px;
+  scroll-margin-top: calc(var(--nav-h) + 8px);
+}
 
 /* --- подвал --------------------------------------------------------------- */
 .site-footer {
@@ -896,13 +899,17 @@ body.map-mode { overflow: hidden; }
   }
 }
 
+/* На узком десктопе оставляем меню в одной строке вместе с переключателем языка. */
+@media (max-width: 1160px) {
+  .site-brand-full { display: none; }
+  .site-brand-short { display: inline; }
+}
+
 /* ============================ мобильный (≤980px) ========================== */
 @media (max-width: 980px) {
   :root { --nav-h: 56px; }
 
   /* --- навигация: одна строка + бургер (U-10) --- */
-  .site-brand-full { display: none; }
-  .site-brand-short { display: inline; }
   .site-nav { gap: 8px; padding: 6px 12px; justify-content: space-between; }
   .nav-burger {
     display: inline-flex; align-items: center; justify-content: center;
@@ -913,6 +920,7 @@ body.map-mode { overflow: hidden; }
   .site-links {
     display: none; position: absolute; top: 100%; left: 0; right: 0;
     flex-direction: column; align-items: stretch; gap: 2px;
+    max-height: calc(100dvh - var(--nav-h)); overflow-y: auto;
     background: var(--surface-1);
     border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
     box-shadow: 0 12px 28px rgba(0,0,0,.2);
@@ -927,6 +935,17 @@ body.map-mode { overflow: hidden; }
   }
   .lang-switch a, .lang-switch .lang-off { padding: 8px 10px; }
   .nav-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 55; }
+
+  /* Без JavaScript раскрытие по кнопке недоступно. Оставляем обычные ссылки. */
+  @media (scripting: none) {
+    .site-nav { position: static; flex-wrap: wrap; }
+    .nav-burger { display: none; }
+    .site-links {
+      display: flex; position: static; flex-flow: row wrap; flex-basis: 100%; align-items: center;
+      max-height: none; padding: 0; box-shadow: none; border: 0; background: none;
+    }
+    .lang-switch { margin: 0; padding: 0; border: 0; }
+  }
 
   /* --- /map: компактная полоса + чипы (U-05) --- */
   /* нижний отступ отдаём таймбару (он владеет safe-area), чтобы бар прижался к низу */

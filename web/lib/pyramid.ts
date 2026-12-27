@@ -33,16 +33,22 @@ export interface PyramidData {
   series: Record<string, PyramidFrame>;
 }
 
-export function usePyramidData(): PyramidData | null {
+export function usePyramidData() {
   const [data, setData] = useState<PyramidData | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    let alive = true;
-    fetch('/data/pyramids.json')
-      .then((r) => r.json())
-      .then((d) => { if (alive) setData(d); });
-    return () => { alive = false; };
+    const controller = new AbortController();
+    const { signal } = controller;
+    fetch('/data/pyramids.json', { signal })
+      .then(response => {
+        if (!response.ok) throw new Error(String(response.status));
+        return response.json();
+      })
+      .then(result => { if (!signal.aborted) setData(result); })
+      .catch(() => { if (!signal.aborted) setFailed(true); });
+    return () => controller.abort();
   }, []);
-  return data;
+  return { data, failed };
 }
 
 /** Остановки слайдера: 1959–2026 погодно, дальше модельная сетка. */

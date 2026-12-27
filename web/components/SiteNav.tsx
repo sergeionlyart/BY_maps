@@ -11,6 +11,7 @@ export function toRu(p: string): string { return p === '/be' ? '/' : p.slice(3);
 
 const NAV = [
   { href: '/map', label: 'Карта' },
+  { href: '/pyramid', label: 'Пирамида' },
   { href: '/research', label: 'Исследования' },
   { href: '/article', label: 'Статьи' },
   { href: '/methodology', label: 'Методология' },

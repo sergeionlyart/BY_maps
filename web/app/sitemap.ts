@@ -1,48 +1,20 @@
 import type { MetadataRoute } from 'next';
-import { RESEARCH } from '@/lib/research';
-import { absUrl, beTwin } from '@/lib/seo';
+import { join } from 'node:path';
+import { staticPagePaths } from '../lib/staticPagePaths';
+import { absUrl, altFor } from '../lib/seo';
 
 export const dynamic = 'force-static';
 
-/** Роут-слаги страниц пакетов-артефактов (совпадают с app/artifacts/<slug>). */
-const ARTIFACT_SLUGS = [
-  'zipf', 'aging', 'wages', 'access', 'migration',
-  'monotowns', 'chernobyl', 'nightlights', 'shocks', 'ml', 'forecast', 'pyramid',
-  'urban-overhang',
-  /* INF-13 BEGIN */ 'pension', /* INF-13 END */
-  /* INF-20 BEGIN */ 'seam', /* INF-20 END */
-];
-
-/** Канонические RU-пути всех индексируемых страниц (BE-двойник добавляется автоматически). */
-function ruPaths(): string[] {
-  const paths = [
-    '/',
-    '/map',
-    '/research',
-    ...RESEARCH.map((r) => `/research/${r.slug}`),
-    '/artifacts',
-    ...ARTIFACT_SLUGS.map((s) => `/artifacts/${s}`),
-    '/pyramid',
-    '/methodology',
-    '/article',
-    '/article/grid',
-    /* INF-20 BEGIN */ '/article/seam', /* INF-20 END */
-    '/about',
-    '/goals',
-    '/author',
-  ];
-  return paths;
-}
-
-/** /sitemap.xml — генерируется на сборке (output: export отдаёт статический файл).
- *  Каждый URL несёт взаимные hreflang-альтернаты ru/be. */
+/** Включаем только существующие страницы с взаимными RU/BE-ссылками. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const entries: MetadataRoute.Sitemap = [];
-  for (const ru of ruPaths()) {
-    const be = beTwin(ru);
+  const paths = staticPagePaths(join(process.cwd(), 'app'));
+  const known = new Set(paths);
+  return paths.map(path => {
+    const { ru, be } = altFor(path).languages;
+    if (!known.has(ru) || !known.has(be)) {
+      throw new Error('В sitemap нет пары страниц ' + ru + ' ↔ ' + be);
+    }
     const languages = { ru: absUrl(ru), be: absUrl(be) };
-    entries.push({ url: absUrl(ru), alternates: { languages } });
-    entries.push({ url: absUrl(be), alternates: { languages } });
-  }
-  return entries;
+    return { url: absUrl(path), alternates: { languages } };
+  });
 }

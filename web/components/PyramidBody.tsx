@@ -21,7 +21,8 @@ export default function PyramidBody({ parsed }: {
   return (
     <div className="page">
       <div className="page-breadcrumb">
-        <Link href={p('/')}>{t('Главная')}</Link> · INF-11 · {t('пакет')} v{releaseFor('pyramid').version}
+        <Link href={p('/')}>{t('Главная')}</Link> · INF-11 ·{' '}
+        <Link href={p('/artifacts/pyramid')}>{t('пакет')} v{releaseFor('pyramid').version}</Link>
       </div>
       <h1>{parsed.heading}</h1>
       <div className="page-lead md">

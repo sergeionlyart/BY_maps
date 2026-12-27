@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import MonotownsView from '@/components/MonotownsView';
 import ResearchShell from '@/components/ResearchShell';
-import { releaseFor } from '@/lib/releases';
 import { authors, altFor } from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -13,11 +12,10 @@ export const metadata: Metadata = {
 };
 
 export default function MonotownsPage() {
-  const current = releaseFor('monotowns');
   return (
     <ResearchShell
       code="INF-06"
-      version={`пакет v${current.version}`}
+      slug="monotowns"
       title="Моногорода: когда судьба города — это один завод"
       lead="Полстраны белорусских городов выросли вокруг одного предприятия: Солигорск — это «Беларуськалий», Жодино — БелАЗ, Новополоцк — «Нафтан», Жлобин — металлургический завод. Мы собрали реестр 46 пар «город — предприятие» с оценкой занятости и санкционной экспозицией. Сравнить траекторию каждого можно только с «обычными» городами того же размера — и здесь видна связь: среди сопоставимых моногородов те, что сильнее зависят от одного завода, к 2026 году потеряли население заметнее типовых. Пятнадцать крупнейших моногородов сравнивать не с чем — в Беларуси нет обычных городов их размера, они сами и есть крупные города вне облцентров. Причинности это не доказывает: завод, административный статус и логистика переплетены — но полоса риска показывает, кто наиболее уязвим при остановке своего предприятия."
     >
