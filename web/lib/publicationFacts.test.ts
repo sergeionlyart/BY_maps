@@ -27,6 +27,22 @@ describe('Сводка проекта', () => {
     expect(changed.landing.headline).toContain('131 год');
   });
 
+  it('подписи мини-графиков соответствуют рядам населения и официальному прогнозу', () => {
+    const { indicators: { population, rural, forecast }, minskLabel } = publicationFacts('ru').landing;
+    const index = population.series.years.indexOf(1989);
+    expect(population.series.pop[index]).toBe(10199709);
+    expect(population.series.pop.at(-1)).toBe(9056080);
+    expect(population.value).toBe('−1,14 млн');
+    expect(rural.value).toBe('−65 %');
+    expect(minskLabel).toBe('×3,91');
+    expect(forecast.caption).toContain('2075 год от 4,33 до 7,11 млн');
+    for (const line of Object.values(forecast.series)) {
+      expect(line.years.length).toBe(line.pop.length);
+      expect(line.pop[0]).toBe(population.series.pop.at(-1));
+      expect(line.years.at(-1)).toBe(2075);
+    }
+  });
+
   for (const lang of ['ru', 'be'] as const) {
     it(`${lang} — главная, миграция, статья и описание проекта используют одни факты`, () => {
       const facts = publicationFacts(lang);

@@ -16,8 +16,12 @@ for (const lang of ['ru', 'be'] as const) {
         await expect(description).toHaveAttribute('content', new RegExp(`${span}.*1897–2026.*${count}`));
       }
       if (!path) {
-        await expect(page.locator(`.land a.card[href^="${root}/research/"]`)).toHaveCount(14);
-        await expect(page.locator('.land-sujets')).toContainText(/1959.*2019.*3,91/);
+        await expect(page.locator('.land-research .card')).toHaveCount(2);
+        await expect(page.locator('.land-section-heading a')).toContainText('14');
+        await expect(page.locator('.land-sujets')).toContainText(/×3,91.*1959.*2019/);
+        await page.locator('.land-section-heading a').click();
+        await expect(page).toHaveURL(root + '/research');
+        await expect(page.locator(`.research-index a.card[href^="${root}/research/"]`)).toHaveCount(14);
       }
     }
     await expect(page.locator('article.content')).toContainText(/1959.*2019.*3,91/);

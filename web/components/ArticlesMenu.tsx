@@ -25,7 +25,7 @@ export default function ArticlesMenu({ current, lang }: { current: string; lang:
           return (
             <li key={a.path}>
               {isCurrent
-                ? <span className="content-toc-current">{tr(lang, a.title)}</span>
+                ? <span className="content-toc-current" aria-current="page">{tr(lang, a.title)}</span>
                 : <Link href={href}>{tr(lang, a.title)}</Link>}
             </li>
           );

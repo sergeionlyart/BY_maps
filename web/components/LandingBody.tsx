@@ -5,12 +5,19 @@ import Link from 'next/link';
 import type { LandingFacts } from '@/lib/publicationFacts';
 import { RESEARCH } from '@/lib/research';
 import BelarusOutline from '@/components/BelarusOutline';
+import LandingIndicators from '@/components/LandingIndicators';
+import ResearchCard from '@/components/ResearchCard';
 import AuthorCard from '@/components/AuthorCard';
 import { useT, useLang, useLocalizedHref } from '@/lib/i18n';
 import { localizedHref } from '@/lib/navigation';
 
-// U-01: домашний маршрут «/» — нарративный лендинг (без интерактивной карты).
-// Карта переехала на «/map». Старые диплинки «/?sel=<id>» перенаправляем туда.
+const highlights: Record<string, string> = {
+  aging: 'В каких районах естественная убыль сохранится даже без миграции?',
+  grid: 'Как менялась плотность населения с 1975 по 2020 год?',
+};
+const published = RESEARCH.filter(r => r.status === 'published');
+const featured = published.filter(r => highlights[r.slug]);
+
 export default function LandingBody({ facts }: { facts: LandingFacts }) {
   const t = useT();
   const lang = useLang();
@@ -24,189 +31,43 @@ export default function LandingBody({ facts }: { facts: LandingFacts }) {
     }
   }, [lang]);
 
-  const maxMinsk = Math.max(...facts.points);
-
   return (
     <div className="page land">
-      {/* ── Герой ─────────────────────────────────────────────── */}
       <section className="land-hero">
-        <BelarusOutline className="land-hero-outline" strokeWidth={5} />
-        <p className="land-kicker">{facts.kicker}</p>
-        <h1 className="land-title">
-          {facts.headline}
-        </h1>
-        <p className="land-lead">
-          {facts.lead}
-        </p>
-        <div className="land-cta">
-          <Link href={p('/map')} className="btn primary">{t('Открыть карту →')}</Link>
-          <Link href={p('/article')} className="btn">{t('Читать статью')}</Link>
-        </div>
-      </section>
-
-      {/* ── Сюжеты (ключевые числа + мини-графики) ────────────── */}
-      <section className="land-sujets">
-        <h2>{t('Что показывают данные')}</h2>
-        <div className="land-sujet-grid">
-          {/* 1. Пик 1989 → убыль */}
-          <div className="land-sujet sj-neg">
-            <div className="land-sujet-chart">
-              <svg
-                viewBox="0 0 240 64"
-                aria-hidden="true"
-                style={{ width: '100%', height: 'auto', display: 'block' }}
-              >
-                <polyline
-                  points="4,46 40,32 70,44 118,16 162,8 236,30"
-                  fill="none"
-                  stroke="var(--accent)"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                />
-                <circle cx="162" cy="8" r="3" fill="var(--accent)" />
-              </svg>
-            </div>
-            <div className="land-sujet-body">
-              <div className="land-sujet-num">{t('−1,14 млн')}</div>
-              <p className="land-sujet-cap">
-                {t('Пик пройден в переписи 1989 года — 10,20 млн; к началу 2026-го — 9,06 млн (−11% за 37 лет).')}
-              </p>
-              <Link href={p('/map')} className="land-sujet-more">{t('подробнее →')}</Link>
-            </div>
-          </div>
-
-          {/* 2. Село −65% */}
-          <div className="land-sujet sj-neg">
-            <div className="land-sujet-chart">
-              <svg
-                viewBox="0 0 240 64"
-                aria-hidden="true"
-                style={{ width: '100%', height: 'auto', display: 'block' }}
-              >
-                <polyline
-                  points="4,10 58,20 116,34 176,46 236,54"
-                  fill="none"
-                  stroke="var(--accent)"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                />
-                <circle cx="236" cy="54" r="3" fill="var(--accent)" />
-              </svg>
-            </div>
-            <div className="land-sujet-body">
-              <div className="land-sujet-num">{t('Село −65 %')}</div>
-              <p className="land-sujet-cap">
-                {t('Сельское население: 5,52 млн (1959) → 1,91 млн (2026) — сокращение почти втрое.')}
-              </p>
-              <Link href={p('/research/aging')} className="land-sujet-more">{t('подробнее →')}</Link>
-            </div>
-          </div>
-
-          {/* 3. Минск по переписям 1959–2019 */}
-          <div className="land-sujet sj-accent">
-            <div className="land-sujet-chart">
-              <svg
-                viewBox="0 0 240 64"
-                aria-hidden="true"
-                style={{ width: '100%', height: 'auto', display: 'block' }}
-              >
-                {facts.points.map((value, i) => {
-                  const height = 56 * value / maxMinsk;
-                  return (
-                    <rect key={i} x={4 + i * 240 / facts.points.length} y={60 - height}
-                      width={240 / facts.points.length - 8} height={height}
-                      fill="var(--accent)" opacity={0.55 + 0.45 * i / (facts.points.length - 1)} />
-                  );
-                })}
-              </svg>
-            </div>
-            <div className="land-sujet-body">
-              <div className="land-sujet-num">{facts.minskLabel}</div>
-              <p className="land-sujet-cap">
-                {facts.minskGrowth}
-              </p>
-              <Link href={p('/research/zipf')} className="land-sujet-more">{t('подробнее →')}</Link>
-            </div>
-          </div>
-
-          {/* 4. Три сценария до 2075 */}
-          <div className="land-sujet sj-multi">
-            <div className="land-sujet-chart">
-              <svg
-                viewBox="0 0 240 64"
-                aria-hidden="true"
-                style={{ width: '100%', height: 'auto', display: 'block' }}
-              >
-                {/* оптимистический = зелёный, длинный штрих */}
-                <polyline points="10,20 236,24" fill="none"
-                  stroke="var(--pos)" strokeWidth="2" strokeLinecap="round"
-                  strokeDasharray="7 4" />
-                {/* базовый = синий, сплошной */}
-                <polyline points="10,20 236,40" fill="none"
-                  stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
-                {/* негативный = терракотовый, пунктир */}
-                <polyline points="10,20 236,58" fill="none"
-                  stroke="var(--neg)" strokeWidth="2" strokeLinecap="round"
-                  strokeDasharray="2 3" />
-                <circle cx="10" cy="20" r="3" fill="var(--accent)" />
-              </svg>
-            </div>
-            <div className="land-sujet-body">
-              <div className="land-sujet-num">{t('3 сценария')}</div>
-              <p className="land-sujet-cap">
-                {t('Прогноз до 2075 года расходится веером: 7,11 млн (оптимистический), 5,97 млн (базовый), 4,33 млн (негативный).')}
-              </p>
-              <Link href={p('/map')} className="land-sujet-more">{t('подробнее →')}</Link>
-            </div>
+        <div>
+          <p className="land-kicker">{facts.kicker}</p>
+          <h1 className="land-title">{facts.headline}</h1>
+          <p className="land-lead">{facts.lead}</p>
+          <div className="land-cta">
+            <Link href={p('/map')} className="btn primary">{t('Открыть карту →')}</Link>
+            <Link href={p('/article')} className="btn">{t('Читать статью')}</Link>
           </div>
         </div>
+        <BelarusOutline className="land-hero-outline" fill="var(--tint)" labels={lang} />
       </section>
 
-      {/* ── Исследования ──────────────────────────────────────── */}
+      <LandingIndicators facts={facts} />
+
       <section className="land-research">
-        <h2>{t('Исследования')}</h2>
-        <p className="page-lead">
-          {t('К каждому исследованию прилагаются описание методики и')}{' '}
-          <Link href={p('/artifacts')}>{t('проверяемый пакет данных')}</Link>.
-        </p>
-        <div className="cards">
-          {RESEARCH.map((r) =>
-            r.status === 'published' ? (
-              <Link key={r.slug} href={p(`/research/${r.slug}`)} className="card">
-                <div className="card-code"><span className="ccode">{r.code}</span> · {t('опубликовано')}</div>
-                <div className="card-title">{t(r.title)}</div>
-                <p>{t(r.question)}</p>
-                <div className="card-foot">
-                  {r.artifact ? <><span className="card-ver">{t('пакет v')}{r.artifact.version}</span> · </> : null}{t('открыть →')}
-                </div>
-              </Link>
-            ) : (
-              <div key={r.slug} className="card planned">
-                <div className="card-code">
-                  <span className="ccode">{r.code}</span> · {t('этап')} {r.stage} {t('плана')}{' '}
-                  <span className="badge">{t('готовится')}</span>
-                </div>
-                <div className="card-title">{t(r.title)}</div>
-                <p>{t(r.question)}</p>
-              </div>
-            ),
-          )}
-        </div>
-      </section>
-
-      {/* ── «Проверь сам» ─────────────────────────────────────── */}
-      <section className="land-verify">
-        <h2>{t('Проверь сам')}</h2>
-        <p className="page-lead">
-          {t('К каждому исследованию и к прогнозу приложен zip-пакет по единому стандарту: сырые и очищенные данные, код с фиксированными зависимостями, все допущения в явном виде и манифест с контрольными суммами sha256. Пересборка в чистом окружении совпадает с опубликованной байт-в-байт.')}
-        </p>
-        <div className="land-cta">
-          <Link href={p('/artifacts')} className="btn primary">
-            {t('Скачать пакеты и проверить')}
+        <div className="land-section-heading">
+          <h2>{t('Исследования')}</h2>
+          <Link href={p('/research')} aria-label={`${t('Все')} ${facts.studies}`}>
+            {t('Все')} {published.length} →
           </Link>
         </div>
+        <div className="cards research-cards">
+          {featured.map(entry => (
+            <ResearchCard key={entry.slug} entry={entry} heading="h3" question={highlights[entry.slug]} />
+          ))}
+        </div>
+      </section>
+
+      <section className="land-verify">
+        <div>
+          <h2>{t('Проверьте расчёты')}</h2>
+          <p>{t('К каждому исследованию прилагаются данные, код и инструкция для запуска.')}</p>
+        </div>
+        <Link href={p('/artifacts')} className="btn primary">{t('Открыть пакеты')}</Link>
       </section>
 
       {/* ── О проекте / авторе ────────────────────────────────── */}

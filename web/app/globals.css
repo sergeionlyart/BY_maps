@@ -1,4 +1,34 @@
 :root {
+  --text-muted: #6d6a63;
+  --text-link: #2266bd;
+  --on-accent: #fff;
+  --focus: #2266bd;
+  --tint: #ecf0f4;
+  --control-border: #85847c;
+
+  --space-0: 0px;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-80: 80px;
+
+  --radius-4: 4px;
+  --radius-8: 8px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-24: 24px;
+
+  --control-44: 44px;
+  --control-48: 48px;
+  --control-52: 52px;
+
   --surface-1: #fcfcfb;
   --surface-2: #edece6;
   --page: #f9f9f7;
@@ -25,6 +55,12 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --text-muted: #a8a69c;
+    --text-link: #4593f1;
+    --on-accent: #0d0d0d;
+    --focus: #5b9fe8;
+    --tint: #101419;
+    --control-border: #808078;
     --surface-1: #1a1a19;
     --surface-2: #2b2b27;
     --page: #0d0d0d;
@@ -493,48 +529,52 @@ select {
 .footer a { color: var(--ink-2); }
 
 /* --- навигация ------------------------------------------------------------ */
+:root { --nav-h: 80px; }
 .site-nav {
   position: sticky;
   top: 0;
   z-index: 40;
   display: flex;
   align-items: center;
-  gap: 4px;
-  max-width: 1500px;
-  margin: 0 auto;
-  padding: 8px 16px;
+  gap: min(5vw, 72px);
+  padding: 2px max(20px, (100% - 1200px) / 2);
   min-height: var(--nav-h);
-  background: var(--page);
-}
-.site-brand {
-  font-weight: 700;
-  font-size: 15px;
-  margin-right: 14px;
-  color: var(--ink);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.site-brand-short { display: none; }
-.nav-panel { display: contents; }
-.nav-burger { display: none; }
-.site-links {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: 1;
+  background: var(--surface-1);
 }
 .site-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--ink);
   text-decoration: none;
-  color: var(--ink-2);
-  font-size: 14px;
-  padding: 5px 10px;
   border-radius: 8px;
 }
-.site-links > a.on {
-  background: var(--surface-1);
-  border: 1px solid var(--border);
-  color: var(--ink);
+.site-brand { gap: 8px; font-size: 20px; font-weight: 650; }
+.site-logo { width: 32px; height: 28px; color: var(--text-link); }
+.nav-panel,
+.site-links {
+  display: flex;
+  flex: 1;
+  align-items: center;
+}
+.nav-panel { gap: min(3vw, 40px); }
+.nav-burger { display: none; }
+.site-links { justify-content: space-around; flex-wrap: wrap; gap: 4px; }
+.site-links > a { padding: 4px 10px; }
+.lang-switch { display: flex; gap: 8px; }
+.lang-switch a { color: var(--ink-2); }
+.site-nav a:hover,
+.nav-burger:hover { background: var(--surface-2); }
+.site-nav a[aria-current] {
+  background: var(--tint);
+  color: var(--text-link);
   font-weight: 600;
+}
+.site-nav :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* --- контентные страницы --------------------------------------------------- */
@@ -585,13 +625,11 @@ select {
   transition: box-shadow 120ms ease, border-color 120ms ease;
 }
 .card:hover { border-color: var(--accent); box-shadow: 0 6px 18px rgba(11, 11, 11, 0.10); }
-.card.planned { opacity: 0.72; }
 .card-code { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .card-title { font-weight: 650; font-size: 15px; margin: 4px 0 4px; }
 .card p { margin: 4px 0; font-size: 13px; color: var(--ink-2); line-height: 1.45; }
 .card-foot { margin-top: 8px; font-size: 12.5px; color: var(--accent); }
 .card-foot a { color: var(--accent); }
-.card-ver { color: var(--muted); }  /* A-5: версия пакета — нейтральная, не конкурирует со ссылкой */
 
 .grid-2 {
   display: grid;
@@ -680,19 +718,6 @@ select {
   padding: 0 8px;
 }
 
-/* --- переключатель языка (в шапке) --------------------------------------- */
-.lang-switch {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 13px;
-}
-.lang-switch a { padding: 4px 7px; color: var(--muted); border-radius: 6px; text-decoration: none; }
-.lang-switch a.on { color: var(--ink); font-weight: 700; }
-.lang-switch .lang-off { padding: 4px 7px; color: var(--baseline); cursor: default; user-select: none; }
-.lang-sep { color: var(--border); }
-
 /* --- контентные страницы (article/about/goals/methodology/author) --------- */
 /* колонка чтения ~68–72ch: ширина через max-width на самой .content (U-11/U-14) */
 .content-page { max-width: 700px; }
@@ -741,32 +766,52 @@ select {
   color: var(--ink-2); text-align: center;
 }
 
-/* оглавление статьи */
+/* На узких экранах сначала заголовок и выбор статьи. Длинный список
+   разделов открывается через summary даже без JavaScript. */
+.article-page { overflow-wrap: anywhere; }
+.article-page .article-title {
+  margin: 8px 0 20px;
+  font-size: clamp(30px, 4vw, 36px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.article-page :is(h2, h3, h4, a, summary) { scroll-margin-top: calc(var(--nav-h) + 12px); }
+.article-page .content h2:target { border-color: var(--focus); }
+.article-page .content a { color: var(--text-link); }
+.article-page :is(a, summary):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 .content-toc {
-  float: right;
-  width: 220px;
-  margin: 0 0 16px 22px;
-  padding: 12px 14px;
+  margin: 0 0 24px;
+  padding: 16px 16px 6px;
   background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: 12px;
-  font-size: 13px;
+  font-size: 14px;
 }
-.content-toc-title { font-weight: 650; margin-bottom: 6px; color: var(--ink-2); }
+.content-toc-title { font-size: 16px; font-weight: 650; margin-bottom: 4px; }
 .content-toc ul { list-style: none; margin: 0; padding: 0; }
-.content-toc li { margin: 4px 0; }
-.content-toc a { color: var(--ink-2); text-decoration: none; }
-.content-toc a:hover { color: var(--accent); }
-@media (max-width: 720px) {
-  .content-toc { float: none; width: auto; margin: 0 0 16px; }
+.content-toc a, .content-toc-current {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 0;
 }
-
-/* список статей (ArticlesMenu) - верхний блок той же боковой колонки на
-   страницах /article/*, разделитель перед собственным оглавлением статьи */
 .content-toc-current { color: var(--ink); font-weight: 650; }
-.content-toc-sep {
-  border: none; border-top: 1px solid var(--border);
-  margin: 10px 0;
+.content-toc a { color: var(--text-link); text-decoration: none; }
+.content-toc summary {
+  min-height: 44px;
+  padding: 12px 0;
+  color: var(--text-link);
+  font-weight: 600;
+  cursor: pointer;
+}
+.content-toc :is(a, summary):hover { text-decoration: underline; }
+.content-toc-articles + details {
+  border-top: 1px solid var(--border);
+  margin-top: 6px;
 }
 
 /* плашки-«чипы»: [Данные] / [Расчёт] / [Модель] / [Интерпретация] */
@@ -816,16 +861,24 @@ select {
 
 /* --- подвал --------------------------------------------------------------- */
 .site-footer {
-  max-width: 1500px;
-  margin: 40px auto 0;
-  padding: 18px 16px 28px;
+  padding: 18px max(20px, (100% - 1200px) / 2) 28px;
+  margin-top: 40px;
+  background: var(--surface-2);
   border-top: 1px solid var(--border);
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .footer-links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; }
-.footer-links a { color: var(--ink-2); text-decoration: none; }
-.footer-links a:hover { color: var(--accent); }
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--control-44);
+  min-height: var(--control-44);
+  color: var(--text-link);
+  text-decoration: none;
+}
+.footer-links a:hover { text-decoration: underline; }
 .footer-note { line-height: 1.55; max-width: 780px; }
 .footer-note a { color: var(--ink-2); }
 
@@ -835,11 +888,10 @@ select {
 /* ============================================================================
    Релиз 1.1 — мобильный UX: лендинг, режим приложения /map, шторки, бургер
    ========================================================================== */
-:root { --nav-h: 48px; }
-
 /* Высоту навигации и согласия определяют их тексты. Карте остаётся
    свободное место между ними, в том числе до гидратации и после выбора. */
 body:has(> .mapapp) {
+  --nav-h: 48px;
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -873,7 +925,7 @@ body:has(> .mapapp) > .sr-only:focus-within {
 }
 .map-loading, .map-retry { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 .map-retry { padding: 6px 10px; background: var(--surface-1); border-radius: 8px; }
-:is(.mapapp, .nav-panel, .drawer, .analytics-consent) :focus-visible {
+:is(.mapapp, .drawer, .analytics-consent) :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -933,35 +985,40 @@ body:has(> .mapapp) > .sr-only:focus-within {
 }
 
 /* оглавление статьи — в левый вынос при ≥1280px (U-14) */
-@media (min-width: 1280px) {
+@media (min-width: 1280px) and (min-height: 480px) {
   .content-toc {
     float: left; width: 220px;
-    margin: 6px 34px 16px calc(-220px - 40px);
-    position: sticky; top: 16px;
+    margin: 0 34px 16px calc(-220px - 40px);
+    position: sticky;
+    top: calc(var(--nav-h) + 16px);
+    max-height: calc(100dvh - var(--nav-h) - 32px);
+    overflow-y: auto;
   }
 }
 
 /* На узком десктопе оставляем меню в одной строке вместе с переключателем языка. */
-@media (max-width: 1160px) {
-  .site-brand-full { display: none; }
-  .site-brand-short { display: inline; }
+@media (min-width: 981px) and (max-width: 1160px) {
+  .site-nav { gap: 12px; }
+  .nav-panel { gap: 8px; }
+  .site-links > a { font-size: 13px; padding-inline: 5px; }
 }
 
 /* ============================ мобильный (≤980px) ========================== */
 @media (max-width: 980px) {
-  :root { --nav-h: 56px; }
+  :root { --nav-h: 68px; }
+  body:has(> .mapapp) { --nav-h: 56px; }
 
   /* --- навигация: одна строка + бургер (U-10) --- */
-  .site-nav { gap: 8px; padding: 6px 12px; justify-content: space-between; }
+  .site-nav { gap: 8px; padding: 6px 20px; flex-wrap: wrap; }
+  .nav-panel { flex: none; gap: 8px; margin-inline-start: auto; }
   .nav-burger {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 44px; height: 44px; font-size: 20px; color: var(--ink);
-    border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1);
-    order: 3;
+    min-width: 84px; min-height: 44px; font-weight: 600;
+    border: 1px solid var(--control-border); border-radius: 8px;
   }
   .site-links {
     display: none; position: absolute; top: 100%; left: 0; right: 0;
-    flex-direction: column; align-items: stretch; gap: 2px;
+    flex-flow: column nowrap; align-items: stretch; justify-content: flex-start; gap: 4px;
     max-height: calc(100dvh - var(--nav-h)); overflow-y: auto;
     background: var(--surface-1);
     border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
@@ -971,26 +1028,26 @@ body:has(> .mapapp) > .sr-only:focus-within {
   }
   /* Открытое меню должно быть поверх карточки района пенсионной модели. */
   .site-nav.nav-open { z-index: 60; }
-  .site-nav.nav-open .nav-panel { display: block; }
-  .site-nav.nav-open .nav-burger { position: relative; z-index: 60; }
   .site-nav.nav-open .site-links { display: flex; }
-  .site-links > a { min-height: 44px; display: flex; align-items: center; font-size: 15px; }
-  .lang-switch {
-    margin: 6px 0 0; padding-top: 8px;
-    border-top: 1px solid var(--border); font-size: 15px;
+  .site-links > a { flex: none; justify-content: flex-start; padding-inline: 12px; font-size: 15px; }
+  .nav-backdrop { position: fixed; inset: var(--nav-h) 0 0; background: rgba(0,0,0,.3); z-index: 55; }
+  @media (max-width: 374px) {
+    .site-nav { padding-inline: 12px; }
+    .site-brand { font-size: 17px; gap: 6px; }
+    .site-logo { width: 26px; }
+    .nav-burger { min-width: 70px; }
+    .lang-switch { gap: 4px; }
   }
-  .lang-switch a, .lang-switch .lang-off { padding: 8px 10px; }
-  .nav-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 55; }
 
   /* Без JavaScript раскрытие по кнопке недоступно. Оставляем обычные ссылки. */
   @media (scripting: none) {
-    .site-nav { position: static; flex-wrap: wrap; }
+    .site-nav { position: static; justify-content: space-between; }
+    .nav-panel { display: contents; }
     .nav-burger { display: none; }
     .site-links {
-      display: flex; position: static; flex-flow: row wrap; flex-basis: 100%; align-items: center;
+      display: flex; position: static; order: 1; flex-flow: row wrap; flex-basis: 100%; align-items: center;
       max-height: none; padding: 0; box-shadow: none; border: 0; background: none;
     }
-    .lang-switch { margin: 0; padding: 0; border: 0; }
   }
 
   /* --- /map: компактная полоса + чипы (U-05) --- */
@@ -1101,31 +1158,217 @@ body:has(> .mapapp) > .sr-only:focus-within {
   .slider-ticks .tick-forecast { white-space: nowrap; font-size: 10px; }
 }
 
-/* --- лендинг (U-01) ------------------------------------------------------- */
-.land { max-width: 1000px; }
-.land-hero { padding: 12px 0 8px; }
-.land-title {
-  font-size: 30px; line-height: 1.15; margin: 4px 0 12px;
-  letter-spacing: -0.01em; max-width: 16em;
+/* До выбора аналитики оставляем место под уведомлением и для Tab,
+   и в конце страницы. На карте у баннера собственная строка. */
+html:has(body > :is(.land, .research-index, .article-page) ~ .analytics-consent) {
+  --consent-height: min(15rem, 42dvh);
+  --consent-gap: max(16px, env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(var(--consent-height) + var(--consent-gap) + 8px);
 }
-.land-lead { font-size: 17px; line-height: 1.6; color: var(--ink-2); max-width: 40em; margin: 0 0 18px; }
-.land-cta { display: flex; flex-wrap: wrap; gap: 10px; }
-.land-cta .btn { min-height: 42px; display: inline-flex; align-items: center; padding: 8px 16px; font-size: 15px; }
-.land-sujets { margin-top: 34px; }
-.land-sujets h2, .land-research h2, .land-verify h2, .land-about h2 { font-size: 20px; margin: 0 0 14px; }
-.land-sujet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+body:has(> :is(.land, .research-index, .article-page)) .analytics-consent {
+  position: sticky;
+  width: calc(100% - 32px);
+  max-height: var(--consent-height);
+  overflow-y: auto;
+  margin: 16px auto var(--consent-gap);
+}
+
+/* Главная и каталог исследований. Размеры сетки считаем внутри полей страницы. */
+.land, .research-index {
+  max-width: 1240px;
+  padding: var(--space-40) var(--space-20);
+  overflow-wrap: anywhere;
+  container: landing / inline-size;
+}
+.land-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36%;
+  align-items: start;
+  gap: var(--space-40);
+}
+.land-hero-outline {
+  width: 100%;
+  max-width: 400px;
+  color: color-mix(in srgb, var(--text-link) 40%, var(--page));
+}
+.land-kicker {
+  color: var(--accent-2);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  margin: 0 0 var(--space-12);
+}
+.land .land-title {
+  max-width: 660px;
+  margin: 0 0 var(--space-16);
+  font-size: clamp(30px, 4.4cqi, 52px);
+  line-height: 1.16;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.land-lead {
+  color: var(--ink-2);
+  font-size: 18px;
+  line-height: 1.55;
+  max-width: 610px;
+  margin: 0 0 var(--space-24);
+}
+.land-cta { display: flex; flex-wrap: wrap; gap: var(--space-12); }
+.land-cta .btn, .land-verify .btn, .land .ac-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-48);
+  padding: var(--space-8) var(--space-20);
+  color: var(--ink);
+  background: var(--surface-1);
+  border-color: var(--control-border);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: center;
+}
+.land-hero .btn { min-width: 184px; }
+.land-hero .btn.primary { min-width: 200px; }
+.land-cta .btn.primary, .land-verify .btn.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+.land .btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.land > section + section { margin-top: var(--space-40); }
+.land h2 { font-size: 26px; line-height: 1.25; letter-spacing: -.02em; margin: 0 0 var(--space-16); }
+.land-sujet-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-16); }
+@container landing (min-width: 496px) {
+  .land-sujet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container landing (min-width: 1008px) {
+  .land-sujet-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .land-sujet {
-  border: 1px solid var(--border); border-radius: 12px; background: var(--surface-1);
-  padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  gap: var(--space-8);
+  min-height: 224px;
+  padding: var(--space-20);
+  color: var(--ink);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-12);
+  background: var(--surface-1);
 }
-.land-sujet-chart { background: var(--page); border-radius: 8px; padding: 10px 8px; }
-.land-sujet-num { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
-.land-sujet-cap { font-size: 13.5px; line-height: 1.5; color: var(--ink-2); margin: 4px 0 0; }
-.land-sujet-more { font-size: 13px; color: var(--accent); text-decoration: none; margin-top: auto; }
-.land-research, .land-verify, .land-about { margin-top: 40px; }
-@media (min-width: 981px) {
-  .land-title { font-size: 38px; }
-  .land-lead { font-size: 18px; }
+.land-sujet::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 12px; right: 12px;
+  height: 3px;
+  background: var(--accent);
+}
+.land-sujet.sj-neg::before { background: var(--neg); }
+.land-sujet-chart { display: block; width: 100%; max-height: 52px; }
+.land-sujet-num { font-size: clamp(28px, 2.85cqi, 34px); font-weight: 700; line-height: 1.18; letter-spacing: -.025em; }
+.sj-neg .land-sujet-num { color: var(--neg); }
+.sj-accent .land-sujet-num { color: var(--text-link); }
+.land-sujet-cap { color: var(--ink-2); line-height: 1.5; }
+.land-sujet:hover, a.research-card:hover { border-color: var(--text-link); }
+.land-sujet:hover .land-sujet-cap, .land-section-heading a:hover, a.research-card:hover .card-foot {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:is(.land, .research-index, .site-footer) a {
+  scroll-margin-block: calc(var(--nav-h) + 10px) 12px;
+}
+:is(.land, .research-index, .site-footer) a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.land-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-bottom: var(--space-16);
+}
+.land-section-heading h2 { margin: 0; }
+.land-section-heading a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-44);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 15px;
+}
+.land-section-heading a, .land-about-note a, .research-index a:not(.card) { color: var(--text-link); }
+.research-index h1 { font-size: 36px; line-height: 1.22; letter-spacing: -.025em; margin: 0; }
+.research-index .page-lead, .land-about .page-lead { max-width: 76ch; }
+.research-index .hint { margin-top: var(--space-24); color: var(--text-muted); }
+.research-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-24);
+  margin: 0;
+}
+.research-card {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-24);
+  min-height: 212px;
+}
+.research-card .card-code {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-8);
+  color: var(--text-muted);
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.research-card .ccode { color: var(--text-link); font-weight: 600; }
+.research-card .card-title { margin: var(--space-32) 0 var(--space-8); font-size: 20px; line-height: 1.3; }
+.research-card p { margin: 0 0 var(--space-24); font-size: 14px; line-height: 1.5; }
+.research-card .card-foot { margin-top: auto; font-size: 15px; font-weight: 600; color: var(--text-link); }
+.land-verify {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-24);
+  padding: var(--space-40) var(--space-24);
+  background: var(--tint);
+  border-radius: var(--radius-12);
+}
+.land-verify h2 { font-size: 20px; margin-bottom: var(--space-8); }
+.land-verify p { color: var(--ink-2); margin: 0; }
+.land-verify .btn { flex: none; min-width: 214px; }
+@container landing (max-width: 850px) {
+  .land-hero { display: block; }
+  .land-hero-outline { display: none; }
+  .land-lead { font-size: 16px; }
+  .land .land-title { font-size: clamp(30px, 6cqi, 40px); line-height: 1.2; text-wrap: wrap; }
+  .research-cards { gap: var(--space-16); }
+  .research-card { padding: var(--space-20); }
+}
+@container landing (max-width: 680px) {
+  .research-cards { grid-template-columns: minmax(0, 1fr); }
+  .land-verify { flex-direction: column; align-items: stretch; padding: var(--space-20); }
+  .land-verify .btn { min-width: 0; }
+  .land > section + section { margin-top: var(--space-24); }
+  .land h2 { font-size: 20px; }
+  .land-hero .land-cta { gap: var(--space-8); }
+  .land-hero .land-cta .btn { min-width: 0; flex: 1 1 120px; padding-inline: var(--space-8); }
+  .land .author-card { flex-direction: column; }
+}
+@container landing (max-width: 495.99px) {
+  .land-sujet { display: grid; grid-template-columns: minmax(0, 1fr) 40%; align-content: start; align-items: center; min-height: 150px; }
+  .land-sujet-chart { grid-column: 2; grid-row: 1; }
+  .land-sujet-num { grid-column: 1; grid-row: 1; font-size: 24px; }
+  .land-sujet-cap { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
+  .land, .research-index { padding-block: var(--space-24); }
+  .research-index h1 { font-size: 30px; }
 }
 
 /* ============================================================================
@@ -1173,7 +1416,7 @@ body:has(> .mapapp) > .sr-only:focus-within {
 .author-card .ac-cta { margin: 10px 0 12px; font-size: 15px; line-height: 1.55; color: var(--ink-2); }
 .author-card .ac-line { margin: 0 0 10px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 .author-card .ac-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.author-card .ac-btn { min-height: 40px; display: inline-flex; align-items: center; }
+.author-card .ac-btn { min-height: var(--control-44); display: inline-flex; align-items: center; }
 /* CTA автора/человека — медные, не синие */
 .author-card .btn.primary { background: var(--accent-2); border-color: transparent; color: #fff; }
 .author-callout .ac-callout-title { font-weight: 700; font-size: 15px; color: var(--accent-2); }
@@ -1185,56 +1428,6 @@ body:has(> .mapapp) > .sr-only:focus-within {
 .seg button.scn-optimistic.on { background: var(--pos); }
 .seg button.scn-base.on { background: var(--accent); }
 .seg button.scn-negative.on { background: var(--neg); }
-
-/* --- A-2: хиро-лендинг — киккер + контур страны фоном --- */
-.land-hero { position: relative; overflow: hidden; }
-.land-hero > * { position: relative; z-index: 1; }
-.land-hero-outline {
-  position: absolute;
-  z-index: 0;
-  right: -4%;
-  top: 50%;
-  transform: translateY(-50%);
-  width: min(52%, 420px);
-  height: auto;
-  color: var(--ink);
-  opacity: 0.05;
-  pointer-events: none;
-}
-.land-kicker {
-  color: var(--accent-2);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin: 0 0 8px;
-}
-
-/* --- A-2: сюжетные карточки — цветная кромка + цвет ключевой цифры --- */
-.land-sujet { position: relative; }
-.land-sujet::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 3px;
-  border-radius: 12px 12px 0 0;
-  background: var(--sj-bar, var(--border));
-}
-.land-sujet.sj-neg    { --sj-bar: var(--neg);    --sj-num: var(--neg); }
-.land-sujet.sj-accent { --sj-bar: var(--accent); --sj-num: var(--accent); }
-.land-sujet.sj-multi  { --sj-bar: linear-gradient(90deg, var(--pos), var(--accent), var(--neg)); }
-.land-sujet-num { color: var(--sj-num, var(--ink)); }
-
-/* --- A-2: код INF-0x исследования — синий --- */
-.ccode { color: var(--accent); font-weight: 600; }
-
-/* --- A-2: единственная залитая секция «Проверь сам» --- */
-.land-verify {
-  background: color-mix(in srgb, var(--accent) 6%, var(--page));
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 22px 22px 26px;
-}
 
 /* --- B-3: страница /author — хиро-карточка + услуги --- */
 .author-page { max-width: 960px; }
@@ -1270,7 +1463,7 @@ body:has(> .mapapp) > .sr-only:focus-within {
 .service-card .sc-cta { margin-top: 10px; color: var(--accent-2); font-weight: 600; font-size: 13px; }
 a.service-card:hover .sc-cta { text-decoration: underline; }
 .author-bio { margin-top: 10px; }
-.land-about-note { color: var(--muted); font-size: 14px; margin: 4px 0 14px; }
+.land-about-note { color: var(--text-muted); font-size: 14px; margin: 4px 0 14px; }
 
 /* тёмная тема: тёмный текст на светлых заливках (медь/зелёный/терракота) — AA.
    В конце файла, чтобы перекрыть все базовые .btn.primary / .*.on color:#fff. */

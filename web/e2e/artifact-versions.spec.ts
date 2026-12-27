@@ -13,7 +13,7 @@ for (const locale of ['', '/be']) {
     await page.goto(`${locale}/research`);
     for (const slug of ['aging', 'nightlights', 'pension']) {
       const card = page.locator(`a.card[href="${locale}/research/${slug}"]`);
-      await expect(card.locator('.card-foot')).toContainText(`пакет v${published(slug).version}`);
+      await expect(card.locator('.card-ver')).toHaveText(`Пакет v${published(slug).version}`);
     }
   });
 
