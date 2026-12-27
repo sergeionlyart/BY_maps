@@ -1,3 +1,4 @@
+import { publicationFacts } from '@/lib/publicationFacts';
 import type { Metadata, Viewport } from 'next';
 import SiteNav from '@/components/SiteNav';
 import Footer from '@/components/Footer';
@@ -5,11 +6,11 @@ import GoogleAnalytics from '@/components/GoogleAnalytics';
 import { LangProvider } from '@/lib/i18n';
 import './globals.css';
 
+const facts = publicationFacts('ru');
 export const metadata: Metadata = {
   metadataBase: new URL('https://by-population-maps.vercel.app'),
-  title: 'Население Беларуси, 1897–2026',
-  description:
-    'Интерактивная карта изменения численности и плотности населения Беларуси за 120 лет: страна, области, районы и города. Переписи 1897–2019 и текущие оценки.',
+  title: facts.title,
+  description: facts.summary,
   openGraph: {
     type: 'website',
     siteName: 'BY Maps',

@@ -68,15 +68,12 @@ export function organizationJsonLd() {
 }
 
 /** WebSite — для главной (RU и BE). */
-export function webSiteJsonLd(lang: Lang) {
+export function webSiteJsonLd(lang: Lang, name: string) {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     '@id': `${SITE_URL}/#website`,
-    name:
-      lang === 'be'
-        ? 'Насельніцтва Беларусі, 1897–2026'
-        : 'Население Беларуси, 1897–2026',
+    name,
     alternateName: SITE_NAME,
     url: lang === 'be' ? absUrl('/be') : absUrl('/'),
     inLanguage: lang,

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import MethodDrawer from './MethodDrawer';
 import { useT, useLang } from '@/lib/i18n';
+import { SEAM_MODEL_NOTE } from '@/lib/seam';
 import { releaseFor } from '@/lib/releases';
 
 /** INF-20 «Шов на карте»: вердикты гипотез, главные оценки разрыва на пяти
@@ -26,7 +27,6 @@ interface SeamMeta {
   h_main_km: number;
   alpha: number;
   cells_total: number;
-  cells_by_segment: Record<string, { by: number; nb: number }>;
   outcomes: Record<string, { label: string; family: string }>;
   segments: Record<string, string>;
 }
@@ -173,7 +173,7 @@ export default function SeamView() {
 
       <div className="stat-row">
         <div className="stat-tile">
-          <div className="st-label">{t('Квадратов 1 км в полосе ±50 км')}</div>
+          <div className="st-label">{t('Ячеек в исходной таблице (±52 км)')}</div>
           <div className="st-value">{fmtInt(meta.cells_total)}</div>
           <div className="st-delta">{t('пять границ: Польша, Литва, Латвия, Россия, Украина')}</div>
         </div>
@@ -259,17 +259,24 @@ export default function SeamView() {
               </tr>
             ))}
             <tr>
-              <td className="seam-wrap hint">{t('Ячеек в полосе ±52 км: Беларусь / сосед')}</td>
+              <td className="seam-wrap hint">{t('Ячеек в основной модели (±25 км), Беларусь / сосед')}</td>
               {SEGS.map((s) => {
-                const c = meta.cells_by_segment[s];
-                return <td key={s} className="hint">{c ? `${fmtInt(c.by)} / ${fmtInt(c.nb)}` : '—'}</td>;
+                // Размер основной выборки одинаков для всех показателей на этом участке.
+                const e = get(MAIN_OUTCOMES[0], s);
+                return (
+                  <td key={s} className="hint">
+                    {e?.n_by != null && e.n_nb != null ? `${fmtInt(e.n_by)} / ${fmtInt(e.n_nb)}` : '—'}
+                  </td>
+                );
               })}
             </tr>
           </tbody>
         </table>
       </div>
       <p className="hint" style={{ marginTop: 8 }}>
-        {t('τ — сосед минус Беларусь у самой линии; жирным — значимо при p < 0,05, в скобках — ошибка, кластеризованная по блокам 25×25 км. Основная спецификация по пререгистрации: окно h = 25 км, треугольное ядро, без 2-километровой полосы у линии, городских ядер (5 км от городов от 50 тыс. жителей) и Чернобыльской зоны (35 км); исключение факелов двух НПЗ (2,5 км) добавлено при расчёте. Проверки устойчивости по пререгистрации — окна 15 и 50 км, равномерное ядро; дополнительно — выборка без исключений (с городами и Чернобыльской зоной) и проверки, добавленные после фиксации (подучастки 1°×1°, ложные границы ±30 км, исключение 10 км для DMSP, контроль только застройкой). Все 660 оценок — в estimates.csv пакета.')}
+        {t('τ — значение у соседа минус значение в Беларуси на линии границы. Жирным выделены оценки при p < 0,05, в скобках указана ошибка с кластеризацией по блокам 25×25 км.')}{' '}
+        {be ? SEAM_MODEL_NOTE.be : SEAM_MODEL_NOTE.ru}{' '}
+        {t('По пререгистрации устойчивость проверяли с окнами 15 и 50 км и равномерным ядром. Дополнительно вернули в выборку городские ядра и Чернобыльскую зону. После фиксации плана проверили подучастки 1°×1°, ложные границы ±30 км, исключение 10 км для DMSP и контроль только застройкой. Все 660 оценок есть в estimates.csv пакета.')}
       </p>
 
       <h2>{t('Иллюстрации')}</h2>

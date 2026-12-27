@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import type { LandingFacts } from '@/lib/publicationFacts';
 import { RESEARCH } from '@/lib/research';
 import BelarusOutline from '@/components/BelarusOutline';
 import AuthorCard from '@/components/AuthorCard';
@@ -9,7 +10,7 @@ import { useT, useLang } from '@/lib/i18n';
 
 // U-01: домашний маршрут «/» — нарративный лендинг (без интерактивной карты).
 // Карта переехала на «/map». Старые диплинки «/?sel=<id>» перенаправляем туда.
-export default function LandingBody() {
+export default function LandingBody({ facts }: { facts: LandingFacts }) {
   // читаем ?sel синхронно, чтобы не мигнуть лендингом перед редиректом
   const [redirecting] = useState(() =>
     typeof window !== 'undefined' &&
@@ -33,18 +34,19 @@ export default function LandingBody() {
   const p = (path: string) => (lang === 'be' ? '/be' + path : path);
 
   if (redirecting) return null;
+  const maxMinsk = Math.max(...facts.points);
 
   return (
     <div className="page land">
       {/* ── Герой ─────────────────────────────────────────────── */}
       <section className="land-hero">
         <BelarusOutline className="land-hero-outline" strokeWidth={5} />
-        <p className="land-kicker">{t('Открытое исследование · 1897–2075')}</p>
+        <p className="land-kicker">{facts.kicker}</p>
         <h1 className="land-title">
-          {t('Население Беларуси за 129 лет — на проверяемых данных')}
+          {facts.headline}
         </h1>
         <p className="land-lead">
-          {t('Переписи 1897–2019 и оценки до 2026 года, одиннадцать исследований и прогноз до 2075-го. Каждое число сопровождается пакетом данных, кода и допущений, который можно скачать, воспроизвести и оспорить — без доверия к автору.')}
+          {facts.lead}
         </p>
         <div className="land-cta">
           <Link href={p('/map')} className="btn primary">{t('Открыть карту →')}</Link>
@@ -112,7 +114,7 @@ export default function LandingBody() {
             </div>
           </div>
 
-          {/* 3. Минск ×4 */}
+          {/* 3. Минск по переписям 1959–2019 */}
           <div className="land-sujet sj-accent">
             <div className="land-sujet-chart">
               <svg
@@ -120,18 +122,20 @@ export default function LandingBody() {
                 aria-hidden="true"
                 style={{ width: '100%', height: 'auto', display: 'block' }}
               >
-                <rect x="8"   y="48" width="26" height="12" fill="var(--accent)" opacity="0.55" />
-                <rect x="46"  y="40" width="26" height="20" fill="var(--accent)" opacity="0.62" />
-                <rect x="84"  y="30" width="26" height="30" fill="var(--accent)" opacity="0.7" />
-                <rect x="122" y="22" width="26" height="38" fill="var(--accent)" opacity="0.8" />
-                <rect x="160" y="12" width="26" height="48" fill="var(--accent)" opacity="0.9" />
-                <rect x="198" y="4"  width="26" height="56" fill="var(--accent)" />
+                {facts.points.map((value, i) => {
+                  const height = 56 * value / maxMinsk;
+                  return (
+                    <rect key={i} x={4 + i * 240 / facts.points.length} y={60 - height}
+                      width={240 / facts.points.length - 8} height={height}
+                      fill="var(--accent)" opacity={0.55 + 0.45 * i / (facts.points.length - 1)} />
+                  );
+                })}
               </svg>
             </div>
             <div className="land-sujet-body">
-              <div className="land-sujet-num">{t('Минск ×4')}</div>
+              <div className="land-sujet-num">{facts.minskLabel}</div>
               <p className="land-sujet-cap">
-                {t('Столица выросла вчетверо за советский период — 516 тыс. (1959) → ~2,0 млн; сегодня Минск вчетверо больше второго города.')}
+                {facts.minskGrowth}
               </p>
               <Link href={p('/research/zipf')} className="land-sujet-more">{t('подробнее →')}</Link>
             </div>
@@ -174,16 +178,16 @@ export default function LandingBody() {
       <section className="land-research">
         <h2>{t('Исследования')}</h2>
         <p className="page-lead">
-          {t('Десять тем — от иерархии городов до чернобыльского следа. Каждая публикуется с методологическим блоком и')}{' '}
-          <Link href={p('/artifacts')}>{t('проверяемым пакетом артефактов')}</Link>.
+          {t('К каждому исследованию прилагаются описание методики и')}{' '}
+          <Link href={p('/artifacts')}>{t('проверяемый пакет данных')}</Link>.
         </p>
         <div className="cards">
           {RESEARCH.map((r) =>
             r.status === 'published' ? (
               <Link key={r.slug} href={p(`/research/${r.slug}`)} className="card">
                 <div className="card-code"><span className="ccode">{r.code}</span> · {t('опубликовано')}</div>
-                <div className="card-title">{r.title}</div>
-                <p>{r.question}</p>
+                <div className="card-title">{t(r.title)}</div>
+                <p>{t(r.question)}</p>
                 <div className="card-foot">
                   {r.artifact ? <><span className="card-ver">{t('пакет v')}{r.artifact.version}</span> · </> : null}{t('открыть →')}
                 </div>
@@ -194,8 +198,8 @@ export default function LandingBody() {
                   <span className="ccode">{r.code}</span> · {t('этап')} {r.stage} {t('плана')}{' '}
                   <span className="badge">{t('готовится')}</span>
                 </div>
-                <div className="card-title">{r.title}</div>
-                <p>{r.question}</p>
+                <div className="card-title">{t(r.title)}</div>
+                <p>{t(r.question)}</p>
               </div>
             ),
           )}
