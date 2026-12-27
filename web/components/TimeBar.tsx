@@ -78,6 +78,7 @@ export default function TimeBar({ year, range, censusYears, forecastStart, onCha
           {censusYears.map((y) => (
             <span
               key={y}
+              data-year={y}
               className={MAJOR.has(y) ? 'tick-major' : 'tick-minor'}
               style={{ left: `${pct(y)}%` }}
               onClick={() => onChange(y)}

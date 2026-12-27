@@ -1,13 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import type { DataFile, Metric, MapLevel, RaionMode } from '@/lib/types';
-import type { ForecastFile, ScenarioId, JumpoffId } from '@/lib/forecast';
+import type { Metric, MapLevel, RaionMode } from '@/lib/types';
+import type { ScenarioId, JumpoffId } from '@/lib/forecast';
 import { FORECAST_START, JUMPOFF_LABEL } from '@/lib/forecast';
 import { useMedia } from '@/lib/useMedia';
 import { replaceViewParams } from '@/lib/navigation';
-import { useT } from '@/lib/i18n';
+import { useMapData } from '@/lib/useMapData';
+import { useDialogFocus } from '@/lib/useDialogFocus';
+import { territoryName } from '@/lib/territoryName';
+import { tr, useLang, useT } from '@/lib/i18n';
 import TimeBar from '@/components/TimeBar';
 import TerritoryCard from '@/components/TerritoryCard';
 import ComparePanel from '@/components/ComparePanel';
@@ -18,10 +21,14 @@ const MapView = dynamic(() => import('@/components/MapView'), { ssr: false });
 
 type Tab = 'territory' | 'compare' | 'urban';
 
-interface GeoBundle {
-  adm1: GeoJSON.FeatureCollection;
-  adm2: GeoJSON.FeatureCollection;
-  border1921: GeoJSON.FeatureCollection;
+function Retry({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const t = useT();
+  return (
+    <div role="alert" className="map-retry">
+      <span>{message}</span>
+      <button type="button" className="btn" onClick={onRetry}>{t('Повторить')}</button>
+    </div>
+  );
 }
 
 const BASE_YEARS = [1897, 1959, 1970, 1979, 1989, 1999, 2009, 2019];
@@ -32,9 +39,6 @@ const METRIC_LABEL: Record<Metric, string> = {
 };
 
 export default function MapApp() {
-  const [data, setData] = useState<DataFile | null>(null);
-  const [geo, setGeo] = useState<GeoBundle | null>(null);
-  const [forecast, setForecast] = useState<ForecastFile | null>(null);
   const [scenario, setScenario] = useState<ScenarioId>('base');
   const [jumpoff, setJumpoff] = useState<JumpoffId>('official');
   const [year, setYear] = useState(2019);
@@ -45,6 +49,8 @@ export default function MapApp() {
   const [raionMode, setRaionMode] = useState<RaionMode>('noCenter');
   const [baseYear, setBaseYear] = useState(1989);
   const [showBorder, setShowBorder] = useState(false);
+  const { data, geo, forecast, loadFailed, retry, forecastFailed, retryForecast,
+    borderFailed, borderLoading, retryBorder } = useMapData(showBorder);
   const [showCities, setShowCities] = useState(true);
   // диплинк ?sel=<id> читается синхронно при монтировании - до эффекта,
   // который синхронизирует выбор обратно в URL
@@ -56,34 +62,38 @@ export default function MapApp() {
   const [compare, setCompare] = useState<string[]>([]);
   const [tab, setTab] = useState<Tab>('territory');
 
-  // мобильные шторки (U-05 контролы, U-06 карточка территории)
-  const narrow = useMedia('(max-width: 980px)');
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  // При прямом входе по ?sel= показываем карточку после проверки района по данным.
-  const [cardOpen, setCardOpen] = useState(Boolean(selectedId));
-  const showCard = narrow && cardOpen && selected !== null;
-  const touchY = useRef<number | null>(null);
-
   const t = useT();
+  const lang = useLang();
+  const territoryOptions = useMemo(() => {
+    if (!data) return null;
+    const collator = new Intl.Collator(lang);
+    const entries = Object.values(data.territories);
+    const levels = { oblast: 'Области', raion: 'Районы', city: 'Города' };
+    return Object.entries(levels).map(([key, label]) => (
+      <optgroup key={key} label={tr(lang, label)}>
+        {entries.filter(item => item.level === key)
+          .map(item => ({ id: item.id, name: territoryName(item, lang) }))
+          .sort((a, b) => collator.compare(a.name, b.name))
+          .map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </optgroup>
+    ));
+  }, [data, lang]);
 
-  // режим приложения: страница /map не прокручивается
-  useEffect(() => {
-    document.body.classList.add('map-mode');
-    return () => document.body.classList.remove('map-mode');
-  }, []);
-
-  useEffect(() => {
-    Promise.all([
-      fetch('/data/data.json').then((r) => r.json()),
-      fetch('/data/geo/adm1.geojson').then((r) => r.json()),
-      fetch('/data/geo/adm2.geojson').then((r) => r.json()),
-      fetch('/data/geo/border1921.geojson').then((r) => r.json()),
-    ]).then(([d, adm1, adm2, border1921]) => {
-      setData(d);
-      setGeo({ adm1, adm2, border1921 });
-    });
-    fetch('/data/forecast.json').then((r) => (r.ok ? r.json() : null)).then(setForecast);
-  }, []);
+  // На узком экране панели занимают только область карты. Время и выбор
+  // территории остаются доступны даже при входе по прямой ссылке.
+  const narrow = useMedia('(max-width: 980px)');
+  const [panel, setPanel] = useState<'settings' | 'chips' | 'card' | null>(selectedId ? 'card' : null);
+  const settingsOpen = narrow && (panel === 'settings' || panel === 'chips');
+  const showCard = narrow && panel === 'card' && !!data && !!selected;
+  const closePanel = () => setPanel(null);
+  const settingsButton = useRef<HTMLButtonElement>(null);
+  const chipsButton = useRef<HTMLButtonElement>(null);
+  const borderToggle = useRef<HTMLInputElement>(null);
+  const cardButton = useRef<HTMLButtonElement>(null);
+  const settings = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
+  const touchY = useRef<number | null>(null);
+  useDialogFocus(card, showCard, closePanel, cardButton, { modal: false });
 
   // выбранная территория - в URL (для диплинков и «назад»)
   useEffect(() => {
@@ -91,18 +101,13 @@ export default function MapApp() {
     return replaceViewParams({ sel: selected });
   }, [selected, data]);
 
-  const select = (id: string | null) => {
+  const select = (id: string | null, open = true) => {
     setSelectedId(id);
-    if (id) {
-      setTab('territory');
-      // на мобильном карточка и шторка настроек — взаимоисключающие (обе fixed)
-      if (narrow) { setCardOpen(true); setSettingsOpen(false); }
-    } else if (narrow) {
-      setCardOpen(false);
-    }
+    if (id) setTab('territory');
+    setPanel(id && open ? 'card' : null);
   };
 
-  const openSettings = () => { setSettingsOpen(true); setCardOpen(false); };
+  const toggleSettings = (source: 'settings' | 'chips') => setPanel(settingsOpen ? null : source);
 
   const metricSafe: Metric = level === 'city' && metric === 'density' ? 'pop' : metric;
   const inForecast = !!forecast && year > FORECAST_START;
@@ -120,31 +125,38 @@ export default function MapApp() {
   if (inForecast && forecast && scenario !== 'base') chips.push(t(forecast.scenarioMeta[scenario].name));
   if (inForecast && jumpoff === 'adjusted') chips.push(t('ряд скорр.'));
   if (level !== 'city' && !showCities) chips.push(t('без городов'));
-  if (showBorder) chips.push(t('граница 1921'));
+  if (showBorder && geo?.border1921) chips.push(t('граница 1921'));
+
+  const opener = panel === 'chips' && chips.length ? chipsButton : settingsButton;
+  useDialogFocus(settings, settingsOpen, closePanel, opener, { modal: false });
 
   // свайп вниз по «ручке» шторки закрывает карточку
   const onHandleTouchStart = (e: React.TouchEvent) => { touchY.current = e.touches[0].clientY; };
   const onHandleTouchMove = (e: React.TouchEvent) => {
     if (touchY.current != null && e.touches[0].clientY - touchY.current > 60) {
-      setCardOpen(false);
+      closePanel();
       touchY.current = null;
     }
   };
+
+  const borderError = borderFailed && t('Не удалось загрузить границу 1921–1939.');
+  const forecastError = forecastFailed && t('Не удалось загрузить прогноз.');
+  const errors = [borderError, forecastError].filter(Boolean).join(' ');
 
   const secondaryControls = (
     <>
       <div className="control-group">
         <span className="control-label">{t('Показатель')}</span>
         <div className="seg">
-          <button className={metricSafe === 'pop' ? 'on' : ''} onClick={() => setMetric('pop')}>{t('Численность')}</button>
+          <button aria-pressed={metricSafe === 'pop'} className={metricSafe === 'pop' ? 'on' : ''} onClick={() => setMetric('pop')}>{t('Численность')}</button>
           <button
-            className={metricSafe === 'density' ? 'on' : ''}
+            aria-pressed={metricSafe === 'density'} className={metricSafe === 'density' ? 'on' : ''}
             onClick={() => setMetric('density')}
             disabled={level === 'city'}
           >
             {t('Плотность')}
           </button>
-          <button className={metricSafe === 'change' ? 'on' : ''} onClick={() => setMetric('change')}>{t('Изменение')}</button>
+          <button aria-pressed={metricSafe === 'change'} className={metricSafe === 'change' ? 'on' : ''} onClick={() => setMetric('change')}>{t('Изменение')}</button>
         </div>
       </div>
 
@@ -152,8 +164,8 @@ export default function MapApp() {
         <div className="control-group">
           <span className="control-label">{t('Район')}</span>
           <div className="seg">
-            <button className={raionMode === 'total' ? 'on' : ''} onClick={() => setRaionMode('total')}>{t('Весь район')}</button>
-            <button className={raionMode === 'noCenter' ? 'on' : ''} onClick={() => setRaionMode('noCenter')}>{t('Без центра')}</button>
+            <button aria-pressed={raionMode === 'total'} className={raionMode === 'total' ? 'on' : ''} onClick={() => setRaionMode('total')}>{t('Весь район')}</button>
+            <button aria-pressed={raionMode === 'noCenter'} className={raionMode === 'noCenter' ? 'on' : ''} onClick={() => setRaionMode('noCenter')}>{t('Без центра')}</button>
           </div>
         </div>
       )}
@@ -161,7 +173,7 @@ export default function MapApp() {
       {metricSafe === 'change' && (
         <div className="control-group">
           <span className="control-label">{t('База')}</span>
-          <select className="base-year" value={baseYear} onChange={(e) => setBaseYear(+e.target.value)}>
+          <select aria-label={t('База')} className="base-year" value={baseYear} onChange={(e) => setBaseYear(+e.target.value)}>
             {BASE_YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>
@@ -173,7 +185,7 @@ export default function MapApp() {
           <div className="seg">
             {forecast.scenarios.map((s) => (
               <button
-                key={s}
+                key={s} aria-pressed={scenario === s}
                 className={`scn scn-${s}${scenario === s ? ' on' : ''}`}
                 onClick={() => setScenario(s)}
               >
@@ -186,7 +198,7 @@ export default function MapApp() {
               <span className="control-label" title={forecast.adjustedMeta?.note}>{t('Стартовый ряд')}</span>
               <div className="seg">
                 {(['official', 'adjusted'] as JumpoffId[]).map((j) => (
-                  <button key={j} className={jumpoff === j ? 'on' : ''}
+                  <button key={j} aria-pressed={jumpoff === j} className={jumpoff === j ? 'on' : ''}
                     title={j === 'adjusted' ? forecast.adjustedMeta?.note : t('официальные оценки Белстата на 01.01.2026')}
                     onClick={() => setJumpoff(j)}>
                     {t(JUMPOFF_LABEL[j])}
@@ -207,48 +219,76 @@ export default function MapApp() {
       )}
 
       <label className="toggle">
-        <input type="checkbox" checked={showBorder} onChange={(e) => setShowBorder(e.target.checked)} />
+        <input ref={borderToggle} type="checkbox" checked={showBorder} onChange={(e) => setShowBorder(e.target.checked)} />
         {t('граница 1921–1939')}
       </label>
 
+      {borderLoading && <span role="status">{t('Загрузка границы…')}</span>}
+      {borderError && <Retry message={borderError} onRetry={() => { borderToggle.current?.focus(); retryBorder(); }} />}
+      {forecastError && <Retry message={forecastError} onRetry={() => { settings.current?.focus(); retryForecast(); }} />}
       <MethodDrawer slug="map" />
     </>
   );
 
+  // Выбор стрелками в нативном списке не должен перемещать фокус в карточку.
+  const selector = (
+    <div className="map-selection">
+      <select aria-label={t('Территория')} value={selected === 'BY' ? '' : selected ?? ''} disabled={!data}
+        onChange={(e) => select(e.target.value || null, showCard)}>
+        <option value="">{t('Вся страна')}</option>
+        {territoryOptions}
+      </select>
+      <button ref={cardButton} className="btn card-open-btn" disabled={!data}
+        aria-expanded={showCard} aria-controls="map-card"
+        onClick={() => showCard ? closePanel() : select(selected ?? 'BY')}>
+        {t('Карточка')}
+      </button>
+    </div>
+  );
+
+  const settingsPanel = (
+    <div ref={settings} tabIndex={-1} id="map-settings" className={`mapapp-secondary ${settingsOpen ? 'open' : ''}`}
+      role="group" aria-label={t('Слои и показатель')}>
+      <div className="sheet-head">
+        <span className="sheet-title">{t('Слои и показатель')}</span>
+        <button className="sheet-close" onClick={closePanel} aria-label={t('закрыть')}>×</button>
+      </div>
+      {secondaryControls}
+    </div>
+  );
+
   return (
-    <div className="mapapp">
+    <main className="mapapp">
       <div className="mapapp-bar">
         <div className="control-group mapapp-primary">
           <span className="control-label">{t('Уровень')}</span>
           <div className="seg">
-            <button className={level === 'oblast' ? 'on' : ''} onClick={() => setLevel('oblast')}>{t('Области')}</button>
-            <button className={level === 'raion' ? 'on' : ''} onClick={() => setLevel('raion')}>{t('Районы')}</button>
-            <button className={level === 'city' ? 'on' : ''} onClick={() => setLevel('city')}>{t('Города')}</button>
+            <button aria-pressed={level === 'oblast'} className={level === 'oblast' ? 'on' : ''} onClick={() => setLevel('oblast')}>{t('Области')}</button>
+            <button aria-pressed={level === 'raion'} className={level === 'raion' ? 'on' : ''} onClick={() => setLevel('raion')}>{t('Районы')}</button>
+            <button aria-pressed={level === 'city'} className={level === 'city' ? 'on' : ''} onClick={() => setLevel('city')}>{t('Города')}</button>
           </div>
         </div>
 
-        <button className="btn sheet-open-btn" onClick={openSettings} aria-expanded={settingsOpen}>
-          {t('Слои и показатель')}{chips.length ? ` · ${chips.length}` : ''}
+        <button ref={settingsButton} className="btn sheet-open-btn" onClick={() => toggleSettings('settings')}
+          aria-expanded={settingsOpen} aria-controls="map-settings" aria-label={t('Слои и показатель')}
+          aria-describedby={errors ? 'map-settings-errors' : undefined}>
+          {t('Слои')}{chips.length ? ` · ${chips.length}` : ''}{errors && ' !'}
         </button>
-
+        {narrow && <span className="sr-only" role="status" id="map-settings-errors">{settingsOpen ? '' : errors}</span>}
+        {narrow && selector}
         {chips.length > 0 && (
-          <div className="mapapp-chips" onClick={openSettings}>
+          <button ref={chipsButton} className="mapapp-chips" onClick={() => toggleSettings('chips')} aria-expanded={settingsOpen} aria-controls="map-settings">
             {chips.map((c) => <span key={c} className="mapapp-chip">{c}</span>)}
-          </div>
+          </button>
         )}
-
-        <div className={`mapapp-secondary ${settingsOpen ? 'open' : ''}`}>
-          <div className="sheet-head">
-            <span className="sheet-title">{t('Слои и показатель')}</span>
-            <button className="sheet-close" onClick={() => setSettingsOpen(false)} aria-label={t('закрыть')}>×</button>
-          </div>
-          {secondaryControls}
-        </div>
+        {!narrow && settingsPanel}
       </div>
 
       <div className="mapapp-main">
+        {narrow && settingsPanel}
         {loaded ? (
           <MapView
+            covered={settingsOpen || showCard}
             data={data}
             geo={geo}
             forecast={forecast}
@@ -265,30 +305,35 @@ export default function MapApp() {
             onSelect={select}
           />
         ) : (
-          <div className="map-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <span className="hint">{t('Загрузка данных…')}</span>
+          <div className="map-wrap map-loading" inert={settingsOpen}>
+            {loadFailed
+              ? <Retry message={t('Не удалось загрузить карту.')} onRetry={retry} />
+              : <span className="hint" role="status">{t('Загрузка данных…')}</span>}
           </div>
         )}
 
-        <aside className={`side ${showCard ? 'sheet-open' : ''}`}>
-          <div
+        {(settingsOpen || showCard) && <div className="sheet-backdrop" onClick={closePanel} />}
+        <aside ref={card} id="map-card" aria-label={t('Территория')} className={`side ${showCard ? 'sheet-open' : ''}`}>
+          {!narrow && selector}
+          <button
             className="sheet-handle"
-            onClick={() => setCardOpen(false)}
+            onClick={closePanel}
             onTouchStart={onHandleTouchStart}
             onTouchMove={onHandleTouchMove}
-            role="button"
             aria-label={t('свернуть карточку')}
-          />
-          <div className="side-tabs" role="tablist">
-            <button className={tab === 'territory' ? 'on' : ''} onClick={() => setTab('territory')}>{t('Территория')}</button>
-            <button className={tab === 'compare' ? 'on' : ''} onClick={() => setTab('compare')}>
+          >
+            <span aria-hidden="true">⌄</span> {t('Свернуть')}
+          </button>
+          <div className="side-tabs" role="group" aria-label={t('Карточка')}>
+            <button aria-pressed={tab === 'territory'} className={tab === 'territory' ? 'on' : ''} onClick={() => setTab('territory')}>{t('Территория')}</button>
+            <button aria-pressed={tab === 'compare'} className={tab === 'compare' ? 'on' : ''} onClick={() => setTab('compare')}>
               {t('Сравнение')}{compare.length ? ` (${compare.length})` : ''}
             </button>
-            <button className={tab === 'urban' ? 'on' : ''} onClick={() => setTab('urban')}>{t('Урбанизация')}</button>
+            <button aria-pressed={tab === 'urban'} className={tab === 'urban' ? 'on' : ''} onClick={() => setTab('urban')}>{t('Урбанизация')}</button>
           </div>
-          <div className="side-body">
+          <div className="side-body" key={tab + ':' + selected}>
             {!loaded ? (
-              <p className="hint">{t('Загрузка…')}</p>
+              <p className="hint">{loadFailed ? t('Не удалось загрузить карту.') : t('Загрузка…')}</p>
             ) : tab === 'territory' ? (
               <TerritoryCard
                 data={data}
@@ -325,13 +370,6 @@ export default function MapApp() {
           onChange={setYear}
         />
       )}
-
-      {(settingsOpen || showCard) && (
-        <div
-          className="sheet-backdrop"
-          onClick={() => { setSettingsOpen(false); setCardOpen(false); }}
-        />
-      )}
-    </div>
+    </main>
   );
 }

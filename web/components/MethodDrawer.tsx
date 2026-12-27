@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useT, useLang } from '@/lib/i18n';
 import { resolveDownloadLinks } from '@/lib/releases';
+import { useDialogFocus } from '@/lib/useDialogFocus';
 import Markdown from './Markdown';
 
 /** Кнопка «О данных и методике» + выдвижная панель с методблоком
@@ -11,36 +13,55 @@ export default function MethodDrawer({ slug, label = 'О данных и мет�
   const t = useT();
   const lang = useLang();
   const [open, setOpen] = useState(false);
-  const [text, setText] = useState<string | null>(null);
+  const [result, setResult] = useState<{ url: string; text: string | null } | null>(null);
+  const url = `/content/methods/${lang === 'be' ? 'be/' : ''}${slug}.md`;
+  const content = result?.url === url ? result : null;
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const close = () => setOpen(false);
+  useDialogFocus(drawer, open, close, trigger);
 
   useEffect(() => {
-    if (open && text == null) {
-      const dir = lang === 'be' ? 'methods/be' : 'methods';
-      fetch(`/content/${dir}/${slug}.md`)
-        .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
-        .then(resolveDownloadLinks)
-        .then(setText)
-        .catch(() => setText(t('Не удалось загрузить методологический блок.')));
-    }
-  }, [open, text, slug, lang]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
+    if (!open || content) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    fetch(url, { signal })
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+      .then(resolveDownloadLinks)
+      .then((text) => { if (!signal.aborted) setResult({ url, text }); })
+      .catch(() => { if (!signal.aborted) setResult({ url, text: null }); });
+    return () => controller.abort();
+  }, [open, url, content]);
 
   return (
     <>
-      <button className="btn" onClick={() => setOpen(true)}>ⓘ {t(label)}</button>
-      {open && (
-        <div className="drawer-overlay" onClick={() => setOpen(false)}>
-          <aside className="drawer" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal>
-            <button className="drawer-close" onClick={() => setOpen(false)} aria-label={t('закрыть')}>×</button>
-            {text == null ? <p className="hint">{t('Загрузка…')}</p> : <Markdown text={text} />}
-          </aside>
-        </div>
+      <button
+        ref={trigger} type="button" className="btn" aria-haspopup="dialog"
+        aria-expanded={open} aria-controls={open ? id : undefined}
+        onClick={() => { if (content?.text === null) setResult(null); setOpen(true); }}
+      >
+        <span aria-hidden="true">ⓘ</span> {t(label)}
+      </button>
+      {/* Портал выводит окно за пределы прокручиваемой панели карты. */}
+      {open && createPortal(
+        <div className="drawer-overlay" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+          <div ref={drawer} id={id} className="drawer" role="dialog" aria-modal aria-label={t(label)} tabIndex={-1}>
+            <button ref={closeButton} type="button" className="drawer-close" onClick={close} aria-label={t('закрыть')}>×</button>
+            {!content ? (
+              <p className="hint" role="status">{t('Загрузка…')}</p>
+            ) : content.text === null ? (
+              <>
+                <p role="alert">{t('Не удалось загрузить методологический блок.')}</p>
+                <button type="button" className="btn" onClick={() => { closeButton.current?.focus(); setResult(null); }}>
+                  {t('Повторить')}
+                </button>
+              </>
+            ) : <Markdown text={content.text} />}
+          </div>
+        </div>,
+        document.body,
       )}
     </>
   );

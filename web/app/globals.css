@@ -290,7 +290,7 @@ select {
 .slider-ticks { position: relative; height: 16px; }
 .slider-ticks span {
   position: absolute;
-  transform: translateX(-50%);
+  transform: translateX(calc(-50% + var(--tick-shift, 0px)));
   font-size: 10px;
   color: var(--muted);
   cursor: pointer;
@@ -300,13 +300,24 @@ select {
   content: '';
   position: absolute;
   top: -5px;
-  left: 50%;
+  left: calc(50% - var(--tick-shift, 0px));
   width: 1px;
   height: 4px;
   background: var(--baseline);
 }
 .slider-ticks .tick-forecast { color: var(--accent); font-weight: 600; }
 .slider-ticks .tick-forecast::before { display: none; }
+/* Разносим подписи близких лет, сохраняя положения засечек на шкале. */
+.slider-ticks [data-year="1923"] { --tick-shift: -7px; }
+.slider-ticks [data-year="1926"] { --tick-shift: 7px; }
+@media (max-width: 390px) {
+  .slider-ticks:has(.tick-forecast) [data-year="2019"] { --tick-shift: -8px; }
+  .slider-ticks:has(.tick-forecast) [data-year="1989"] { --tick-shift: -6px; }
+  .slider-ticks:has(.tick-forecast) [data-year="1959"] { --tick-shift: -4px; }
+}
+@media (max-width: 350px) {
+  .timebar .slider-ticks span { font-size: 9px; }
+}
 
 /* прогнозная зона слайдера: штриховой фон */
 .forecast-zone {
@@ -504,6 +515,7 @@ select {
   white-space: nowrap;
 }
 .site-brand-short { display: none; }
+.nav-panel { display: contents; }
 .nav-burger { display: none; }
 .site-links {
   display: flex;
@@ -643,7 +655,7 @@ select {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.42);
-  z-index: 50;
+  z-index: 90;
 }
 .drawer {
   position: absolute;
@@ -825,20 +837,49 @@ select {
    ========================================================================== */
 :root { --nav-h: 48px; }
 
-/* режим приложения: страница /map не прокручивается */
-body.map-mode { overflow: hidden; }
-
-/* --- /map: полноэкранная раскладка (U-02) --------------------------------- */
+/* Высоту навигации и согласия определяют их тексты. Карте остаётся
+   свободное место между ними, в том числе до гидратации и после выбора. */
+body:has(> .mapapp) {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+body:has(> .mapapp) > .site-nav { width: 100%; flex: none; }
+body:has(> .mapapp) > .sr-only:focus-within {
+  width: 100%; height: auto; clip: auto; white-space: normal;
+  top: var(--nav-h); z-index: 35; background: var(--page);
+  margin: 0; padding: 8px 16px;
+}
 .mapapp {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - var(--nav-h));
-  height: calc(100dvh - var(--nav-h));
+  flex: 1;
+  width: 100%;
+  min-height: 340px;
   max-width: 1500px;
   margin: 0 auto;
   padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
   gap: 8px;
   overflow: hidden;
+}
+.mapapp:has(~ .analytics-consent) { padding-bottom: 0; }
+.mapapp:has(~ .analytics-consent) .timebar { padding-bottom: 4px; }
+.map-selection { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.side .map-selection { padding: 8px 10px 0; }
+.map-selection select {
+  width: 100%; height: 34px; min-width: 0; padding: 5px 8px; font-size: 13px;
+  color: var(--ink); background: var(--surface-1); border-radius: 8px; border: 1px solid var(--border);
+}
+.map-loading, .map-retry { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.map-retry { padding: 6px 10px; background: var(--surface-1); border-radius: 8px; }
+:is(.mapapp, .nav-panel, .drawer, .analytics-consent) :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.mapapp :is(.seg button, .side-tabs button, .sheet-handle, .maplibregl-canvas):focus-visible {
+  outline-offset: -3px;
+  outline-color: currentColor;
 }
 .mapapp-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; flex: none; }
 .mapapp-secondary { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
@@ -849,6 +890,7 @@ body.map-mode { overflow: hidden; }
 
 /* мобильная обвязка скрыта на десктопе */
 .sheet-open-btn,
+.card-open-btn,
 .mapapp-chips,
 .sheet-head,
 .sheet-handle,
@@ -929,6 +971,8 @@ body.map-mode { overflow: hidden; }
   }
   /* Открытое меню должно быть поверх карточки района пенсионной модели. */
   .site-nav.nav-open { z-index: 60; }
+  .site-nav.nav-open .nav-panel { display: block; }
+  .site-nav.nav-open .nav-burger { position: relative; z-index: 60; }
   .site-nav.nav-open .site-links { display: flex; }
   .site-links > a { min-height: 44px; display: flex; align-items: center; font-size: 15px; }
   .lang-switch {
@@ -952,12 +996,19 @@ body.map-mode { overflow: hidden; }
   /* --- /map: компактная полоса + чипы (U-05) --- */
   /* нижний отступ отдаём таймбару (он владеет safe-area), чтобы бар прижался к низу */
   .mapapp { padding: 6px 10px 0; gap: 6px; }
-  .mapapp-bar { flex-wrap: wrap; gap: 8px; }
+  .mapapp-bar {
+    display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 6px 8px;
+  }
   .mapapp-primary .control-label { display: none; }
-  .mapapp-primary .seg button { padding: 6px 9px; }
-  .sheet-open-btn { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; border-radius: 8px; }
+  .mapapp-primary .seg { width: 100%; }
+  .mapapp-primary .seg button { padding: 6px 3px; flex: 1; }
+  .mapapp-bar .btn { display: flex; justify-content: center; white-space: nowrap; }
+  .mapapp-bar .btn[aria-expanded=true] { border-color: var(--accent); color: var(--accent); }
+  .map-selection { grid-column: 1 / -1; }
+  .map-selection select { flex: 1; height: 44px; }
+  .card-open-btn { width: 92px; }
   .mapapp-chips {
-    display: flex; gap: 5px; flex-basis: 100%; overflow-x: auto;
+    display: flex; gap: 5px; grid-column: 1 / -1; overflow-x: auto; padding: 0;
     -webkit-overflow-scrolling: touch; scrollbar-width: none;
   }
   .mapapp-chips::-webkit-scrollbar { display: none; }
@@ -967,21 +1018,19 @@ body.map-mode { overflow: hidden; }
     border-radius: 20px; padding: 4px 10px; color: var(--ink-2);
   }
 
-  /* .mapapp-main остаётся flex: карта (flex:1) заполняет ширину, а .side —
-     фиксированная шторка вне потока, поэтому строку не занимает */
-
-  /* нижняя шторка настроек (U-05) */
-  .mapapp-secondary {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
-    flex-direction: column; align-items: stretch; gap: 14px;
-    background: var(--surface-1); border-radius: 16px 16px 0 0;
-    padding: 8px 18px calc(22px + env(safe-area-inset-bottom));
-    box-shadow: 0 -8px 30px rgba(0,0,0,.28);
-    transform: translateY(105%); transition: transform .25s ease;
-    max-height: 82vh; overflow-y: auto;
+  /* Шторки и их фон ограничены картой. display:none убирает скрытые
+     контролы из обхода Tab, inert отключает перекрытый холст. */
+  .mapapp-secondary, .mapapp .side {
+    display: none; position: absolute; inset: auto 0 0; z-index: 12;
+    width: auto; max-height: 100%; background: var(--surface-1);
+    border-radius: 12px; border: 1px solid var(--border);
   }
-  /* активная шторка настроек — выше карточки территории (обе fixed) */
-  .mapapp-secondary.open { transform: translateY(0); z-index: 72; }
+  .mapapp-secondary.open, .mapapp .side.sheet-open { display: flex; }
+  .mapapp-secondary {
+    flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 12px;
+    padding: 0 12px 12px; overflow-y: auto; scroll-padding-top: 56px;
+  }
+  .mapapp-secondary > * { flex: none; }
   .mapapp-secondary .control-group { flex-wrap: wrap; }
   .mapapp-secondary .seg { flex-wrap: wrap; }
   .mapapp-secondary .seg button { flex: 1 0 auto; min-height: 44px; }
@@ -993,21 +1042,13 @@ body.map-mode { overflow: hidden; }
   }
   .sheet-title { font-weight: 650; font-size: 16px; }
   .sheet-close { width: 44px; height: 44px; font-size: 26px; line-height: 1; color: var(--muted); }
-  .sheet-backdrop { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 65; }
-
-  /* карточка территории → нижняя шторка (U-06) */
-  .mapapp .side {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
-    width: auto; height: 80vh; max-height: 88dvh;
-    border-radius: 16px 16px 0 0;
-    transform: translateY(105%); transition: transform .25s ease;
-    box-shadow: 0 -8px 30px rgba(0,0,0,.28);
-  }
-  .mapapp .side.sheet-open { transform: translateY(0); }
+  .sheet-backdrop { position: absolute; display: block; inset: 0; border-radius: 12px; background: rgba(0,0,0,.35); z-index: 11; }
+  .mapapp .side { height: min(94%, 680px); }
   .sheet-handle {
-    display: block; width: 42px; height: 4px; border-radius: 2px;
-    background: var(--baseline); margin: 8px auto 4px; flex: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    border-radius: 12px; height: 44px; flex: none; font-size: 13px; color: var(--ink-2); touch-action: none;
   }
+  .sheet-handle span { font-size: 20px; margin-top: -6px; }
   .side-tabs button { min-height: 44px; }
 
   /* тач-цели контролов (U-13) */
