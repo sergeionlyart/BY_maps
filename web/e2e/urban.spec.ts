@@ -43,7 +43,8 @@ test('deep-link ?city= восстанавливает выбор; выбор п�
 test('фолбэк-таблицы открываются (текстовая альтернатива)', async ({ page }) => {
   await page.goto('/research/urban-overhang');
   const details = page.locator('details.urban-fallback');
-  expect(await details.count()).toBeGreaterThanOrEqual(4);
+  // Таблицы появляются после загрузки urban_overhang.json.
+  await expect.poll(() => details.count()).toBeGreaterThanOrEqual(4);
   const first = details.first();
   await first.locator('summary').click();
   await expect(first.locator('table').first()).toBeVisible();
