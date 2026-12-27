@@ -19,7 +19,8 @@ for (const locale of ['', '/be']) {
 
   test(`${locale}/research/grid и пирамида ведут на текущие ZIP из методик`, async ({ page }) => {
     await page.goto(`${locale}/research/grid`);
-    await page.getByRole('button', { name: /ⓘ/ }).first().click();
+    const method = locale ? 'Пра даныя і методыку' : 'О данных и методике';
+    await page.getByRole('button', { name: method, exact: true }).click();
     const grid = published('grid');
     await expect(page.getByRole('dialog').locator(`a[href="${grid.href}"]`)).toContainText(`v${grid.version}`);
     await page.goto(`${locale}/pyramid`);

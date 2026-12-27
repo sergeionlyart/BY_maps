@@ -19,18 +19,21 @@ if (typeof window !== 'undefined') {
   };
 }
 import type { DataFile, Metric, MapLevel, RaionMode, Territory } from '@/lib/types';
+import type { GeoBundle } from '@/lib/mapData';
 import type { ForecastFile, ScenarioId, JumpoffId } from '@/lib/forecast';
 import { forecastAt, hasAdjusted, FORECAST_START, SCENARIO_LABEL } from '@/lib/forecast';
 import { excludesCenters, relativeChange, territoryReading } from '@/lib/metrics';
 import { nearestPoint, formatNumber, formatPct, formatCompact, DTYPE_LABEL } from '@/lib/series';
 import { colorFor, legendStops, cityColor, cityRadius } from '@/lib/scales';
+import { useDialogFocus } from '@/lib/useDialogFocus';
 import { useMedia } from '@/lib/useMedia';
 import { useLang, useT } from '@/lib/i18n';
 import { territoryName } from '@/lib/territoryName';
 
 interface Props {
+  covered: boolean;
   data: DataFile;
-  geo: { adm1: GeoJSON.FeatureCollection; adm2: GeoJSON.FeatureCollection; border1921: GeoJSON.FeatureCollection };
+  geo: GeoBundle;
   forecast: ForecastFile | null;
   scenario: ScenarioId;
   jumpoff?: JumpoffId;
@@ -91,6 +94,12 @@ export default function MapView(props: Props) {
   // легенда: на десктопе всегда развёрнута, на мобильном — чип-переключатель (U-07)
   const narrow = useMedia('(max-width: 980px)');
   const [legendOpen, setLegendOpen] = useState(false);
+  const legend = useRef<HTMLDivElement>(null);
+  const legendButton = useRef<HTMLButtonElement>(null);
+  useDialogFocus(legend, narrow && legendOpen && !props.covered, () => setLegendOpen(false), legendButton, { modal: false });
+  useEffect(() => {
+    if (props.covered || !narrow) setLegendOpen(false);
+  }, [props.covered, narrow]);
   // перевод строк: t = territory во вложенных функциях, поэтому берём tr
   const tr = useT();
   const lang = useLang();
@@ -134,7 +143,6 @@ export default function MapView(props: Props) {
     map.on('load', () => {
       map.addSource('adm2', { type: 'geojson', data: geo.adm2, promoteId: 'id' });
       map.addSource('adm1', { type: 'geojson', data: geo.adm1, promoteId: 'id' });
-      map.addSource('border1921', { type: 'geojson', data: geo.border1921 });
 
       const cities: GeoJSON.FeatureCollection = {
         type: 'FeatureCollection',
@@ -189,17 +197,6 @@ export default function MapView(props: Props) {
         source: 'adm1',
         paint: { 'line-color': '#0b0b0b', 'line-width': 2.4 },
         filter: ['==', ['get', 'id'], ''],
-      });
-      map.addLayer({
-        id: 'border1921-line',
-        type: 'line',
-        source: 'border1921',
-        paint: {
-          'line-color': '#7a4a20',
-          'line-width': 2,
-          'line-dasharray': [3, 2],
-        },
-        layout: { visibility: 'none' },
       });
       map.addLayer({
         id: 'cities-circle',
@@ -278,6 +275,28 @@ export default function MapView(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Карта и граница могут загрузиться в любом порядке. После первого
+  // подключения оставляем источник на карте и меняем только видимость.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    if (map.getLayer('border1921-line')) {
+      map.setLayoutProperty('border1921-line', 'visibility', showBorder1921 ? 'visible' : 'none');
+    } else if (showBorder1921 && geo.border1921) {
+      map.addSource('border1921', { type: 'geojson', data: geo.border1921 });
+      map.addLayer({
+        id: 'border1921-line',
+        type: 'line',
+        source: 'border1921',
+        paint: {
+          'line-color': '#7a4a20',
+          'line-width': 2,
+          'line-dasharray': [3, 2],
+        },
+      }, 'cities-circle');
+    }
+  }, [ready, showBorder1921, geo.border1921]);
+
   // --- раскраска и видимость слоёв ----------------------------------------
   useEffect(() => {
     const map = mapRef.current;
@@ -294,7 +313,6 @@ export default function MapView(props: Props) {
       map.setLayoutProperty(layer, 'visibility', vis ? 'visible' : 'none');
     }
     map.setPaintProperty('cities-circle', 'circle-stroke-color', dark ? '#1a1a19' : '#fcfcfb');
-    map.setLayoutProperty('border1921-line', 'visibility', showBorder1921 ? 'visible' : 'none');
 
     // заливка полигонов
     const noData = dark ? '#242423' : '#e7e6e0';
@@ -334,7 +352,7 @@ export default function MapView(props: Props) {
     map.setFilter('selected-line', ['==', ['get', 'id'], effLevel === 'raion' && selected ? selected : '']);
     map.setFilter('selected-line-1', ['==', ['get', 'id'], effLevel === 'oblast' && selected ? selected : '']);
     map.triggerRepaint();
-  }, [ready, data, year, metric, level, effLevel, inForecast, scenario, jumpoff, forecast, raionMode, baseYear, showBorder1921, showCities, selected, dark, maxCityPop]);
+  }, [ready, data, year, metric, level, effLevel, inForecast, scenario, jumpoff, forecast, raionMode, baseYear, showCities, selected, dark, maxCityPop]);
 
   function metricValue(t: Territory) {
     const { population, density } = territoryReading(t, props, year);
@@ -393,7 +411,7 @@ export default function MapView(props: Props) {
   const stops = legendStops(metric, effLevel, noCenterScale);
 
   return (
-    <div className="map-wrap">
+    <div className="map-wrap" inert={props.covered}>
       <div ref={divRef} className="map-canvas" />
       <button
         className="map-reset"
@@ -409,13 +427,13 @@ export default function MapView(props: Props) {
           {renderTooltip(tooltip.id)}
         </div>
       )}
-      {narrow && !legendOpen && (
-        <button className="map-legend-toggle" onClick={() => setLegendOpen(true)} aria-expanded={false}>
+      {narrow && (
+        <button ref={legendButton} hidden={legendOpen} className="map-legend-toggle"
+          onClick={() => setLegendOpen(true)} aria-expanded={legendOpen}>
           {tr('Легенда')}
         </button>
       )}
-      {(!narrow || legendOpen) && (
-      <div className="map-legend">
+      <div ref={legend} hidden={narrow && !legendOpen} className="map-legend" role="group" aria-label={tr('Легенда')}>
         {narrow && (
           <button className="map-legend-close" onClick={() => setLegendOpen(false)} aria-label={tr('свернуть легенду')}>×</button>
         )}
@@ -441,14 +459,13 @@ export default function MapView(props: Props) {
             {tr('прогноз')} {forecast!.version} · «{tr(SCENARIO_LABEL[scenario])}»{jumpoff === 'adjusted' ? tr(' · ряд скорр.') : ''}
           </div>
         )}
-        {showBorder1921 && (
+        {showBorder1921 && geo.border1921 && (
           <div className="lg-row">
             <span className="lg-line" />
             {tr('граница Польша/СССР, 1921–1939')}
           </div>
         )}
       </div>
-      )}
       <div className="map-notices" role="status">
         {effLevel === 'raion' && year < 1970 && (
           <div className="map-notice">

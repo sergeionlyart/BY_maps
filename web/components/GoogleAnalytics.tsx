@@ -15,14 +15,20 @@ export default function GoogleAnalytics() {
   const [consent, setConsent] = useState<Consent>(null);
 
   useEffect(() => {
-    const savedConsent = window.localStorage.getItem(CONSENT_KEY);
-    if (savedConsent === 'granted' || savedConsent === 'denied') {
-      setConsent(savedConsent);
+    try {
+      const saved = window.localStorage.getItem(CONSENT_KEY);
+      if (saved === 'granted' || saved === 'denied') setConsent(saved);
+    } catch {
+      // Если хранилище закрыто, до выбора аналитика остаётся выключенной.
     }
   }, []);
 
   const chooseConsent = (value: Exclude<Consent, null>) => {
-    window.localStorage.setItem(CONSENT_KEY, value);
+    try {
+      window.localStorage.setItem(CONSENT_KEY, value);
+    } catch {
+      // Решение действует до перезагрузки даже без доступа к localStorage.
+    }
     setConsent(value);
   };
 
@@ -55,11 +61,7 @@ export default function GoogleAnalytics() {
               <button type="button" onClick={() => chooseConsent('denied')}>
                 {t('Отклонить')}
               </button>
-              <button
-                type="button"
-                className="primary"
-                onClick={() => chooseConsent('granted')}
-              >
+              <button type="button" onClick={() => chooseConsent('granted')}>
                 {t('Разрешить')}
               </button>
             </div>
@@ -70,7 +72,7 @@ export default function GoogleAnalytics() {
               left: max(16px, env(safe-area-inset-left));
               right: max(16px, env(safe-area-inset-right));
               bottom: max(16px, env(safe-area-inset-bottom));
-              z-index: 100;
+              z-index: 55;
               display: flex;
               align-items: center;
               justify-content: space-between;
@@ -93,13 +95,14 @@ export default function GoogleAnalytics() {
             }
 
             .analytics-consent-actions {
-              display: flex;
+              display: grid;
+              grid-template-columns: repeat(2, 1fr);
               flex: 0 0 auto;
               gap: 8px;
             }
 
             button {
-              min-height: 40px;
+              min-height: 44px;
               padding: 8px 13px;
               border: 1px solid var(--border);
               border-radius: 9px;
@@ -108,21 +111,30 @@ export default function GoogleAnalytics() {
               cursor: pointer;
             }
 
-            button.primary {
-              border-color: transparent;
-              background: var(--accent);
-              color: #fff;
+            button:hover, button:focus-visible {
+              border-color: var(--accent);
+              color: var(--accent);
+            }
+
+            :global(body:has(> .mapapp)) .analytics-consent {
+              position: static;
+              z-index: auto;
+              flex: none;
+              width: 100%;
+              max-width: 1000px;
+              padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+              border: 0;
+              border-radius: 0;
+              background: var(--page);
+              box-shadow: none;
+              backdrop-filter: none;
             }
 
             @media (max-width: 640px) {
               .analytics-consent {
                 align-items: stretch;
                 flex-direction: column;
-                gap: 12px;
-              }
-
-              .analytics-consent-actions {
-                justify-content: flex-end;
+                gap: 8px;
               }
             }
           `}</style>
