@@ -7,6 +7,9 @@
  * аннотации — nightlights_annotations.json.
  */
 import { useEffect, useState } from 'react';
+import { territoryName } from './territoryName';
+import type { Lang } from './i18n';
+import type { DataFile } from './types';
 
 export interface ModelPoint { l: number; ls: number; ps: number }
 export interface AnalyticRow {
@@ -125,7 +128,7 @@ export interface NlData {
   names: Record<string, string>;
 }
 
-export function useNlData(lang: string): NlData | null {
+export function useNlData(lang: Lang): NlData | null {
   const [data, setData] = useState<NlData | null>(null);
   useEffect(() => {
     let alive = true;
@@ -138,7 +141,7 @@ export function useNlData(lang: string): NlData | null {
       fetch('/data/nightlights/external_checks.json').then((r) => r.json()),
       fetch('/data/geo/adm2.geojson').then((r) => r.json()),
       fetch('/data/geo/adm1.geojson').then((r) => r.json()),
-      fetch('/data/data.json').then((r) => r.json()),
+      fetch('/data/data.json').then((r): Promise<DataFile> => r.json()),
     ]).then(([night, manifest, events, annotations, cands, ext, g2, g1, d]) => {
       if (!alive) return;
       const geo = [
@@ -146,8 +149,8 @@ export function useNlData(lang: string): NlData | null {
         ...g1.features.filter((f: GeoFeature) => f.properties.id === 'BY-HM'),
       ];
       const names: Record<string, string> = {};
-      for (const t of Object.values(d.territories) as { id: string; ru: string; be?: string }[]) {
-        names[t.id] = lang === 'be' && t.be ? t.be : t.ru;
+      for (const t of Object.values(d.territories)) {
+        names[t.id] = territoryName(t, lang);
       }
       const externalChecks: Record<string, ExternalCase> = {};
       for (const cs of (ext.cases ?? []) as ExternalCase[]) externalChecks[cs.caseId] = cs;

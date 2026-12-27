@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import LineChart, { ChartSeries } from './LineChart';
 import MethodDrawer from './MethodDrawer';
-import { useT } from '@/lib/i18n';
+import { useT, useLang } from '@/lib/i18n';
+import { useTerritoryNames } from '@/lib/useTerritoryNames';
+import { localizedHref } from '@/lib/navigation';
 import { releaseFor } from '@/lib/releases';
 
 interface Source { url: string; claim: string }
@@ -53,7 +55,11 @@ function jewColor(s: number): string {
 }
 
 /** Карта местечек: точки-города, цвет — доля евреев-1897, размер — население. */
-function ShtetlMap({ geo, cities }: { geo: GeoFeature[]; cities: CensusCity[] }) {
+function ShtetlMap({ geo, cities, cityName }: {
+  geo: GeoFeature[];
+  cities: CensusCity[];
+  cityName: (city: CensusCity) => string;
+}) {
   const t = useT();
   const [wrapRef, width] = useWidth(640);
   const [hover, setHover] = useState<{ c: CensusCity; x: number; y: number } | null>(null);
@@ -108,7 +114,7 @@ function ShtetlMap({ geo, cities }: { geo: GeoFeature[]; cities: CensusCity[] })
       </svg>
       {hover && (
         <div className="chart-tooltip" style={{ left: Math.min(hover.x + 12, width - 220), top: hover.y - 8 }}>
-          <div className="ct-row"><span className="ct-val">{hover.c.ru}, 1897</span></div>
+          <div className="ct-row"><span className="ct-val">{cityName(hover.c)}, 1897</span></div>
           <div className="ct-year">
             {hover.c.total.toLocaleString('ru-RU')} {t('жит.; евреи (идиш)')} {hover.c.jewish.toLocaleString('ru-RU')} — {hover.c.jewishShare.toFixed(0)}%
           </div>
@@ -120,6 +126,8 @@ function ShtetlMap({ geo, cities }: { geo: GeoFeature[]; cities: CensusCity[] })
 
 export default function ShocksView() {
   const current = releaseFor('shocks');
+  const lang = useLang();
+  const names = useTerritoryNames(lang, lang === 'be');
   const [sh, setSh] = useState<ShocksData | null>(null);
   const [geo, setGeo] = useState<GeoFeature[] | null>(null);
   const [selEvent, setSelEvent] = useState<number | null>(null);
@@ -143,6 +151,8 @@ export default function ShocksView() {
   const ev = selEvent != null ? sh.events[selEvent] : null;
 
   const wwiiLoss = (s['1940'] || 0) - (s['1950'] || 0);
+  // Дрисса, Друя и Игумен в переписи 1897 года не привязаны к современным кодам.
+  const cityName = ({ id, ru }: Pick<CensusCity, 'id' | 'ru'>) => id ? (names[id] ?? ru) : t(ru);
   const topShtetl = sh.census1897[0];
   const holoTop = sh.holocaust.slice(0, 8);
 
@@ -167,7 +177,7 @@ export default function ShocksView() {
           <div className="st-label">{t('Местечко до Холокоста')}</div>
           <div className="st-value">{topShtetl.jewishShare.toFixed(0)}%</div>
           <div className="st-delta">
-            {t('доля евреев в')} {topShtetl.ru} {t('по переписи-1897; в десятках городов евреи составляли 55–76% — это и было «местечко»')}
+            {t('доля евреев в')} {cityName(topShtetl)} {t('по переписи-1897; в десятках городов евреи составляли 55–76% — это и было «местечко»')}
           </div>
         </div>
         <div className="stat-tile">
@@ -204,7 +214,7 @@ export default function ShocksView() {
             {ev.magnitude && <p className="hint">{t('Масштаб:')} {ev.magnitude}</p>}
             <div className="card-foot">
               {ev.sources.map((src, j) => (
-                <a key={j} href={src.url} target="_blank" rel="noopener noreferrer"
+                <a key={j} href={localizedHref(src.url, lang)} target="_blank" rel="noopener noreferrer"
                   style={{ marginRight: 10, fontSize: 12 }}>
                   {t('источник')} {j + 1} ↗
                 </a>
@@ -220,7 +230,7 @@ export default function ShocksView() {
           <div className="chart-title">
             {t('Доля евреев по городам, перепись-1897 (родной язык — идиш)')}
           </div>
-          <ShtetlMap geo={geo} cities={sh.census1897} />
+          <ShtetlMap geo={geo} cities={sh.census1897} cityName={cityName} />
         </div>
         <div className="chart-block">
           <div className="chart-title">{t('Местечки до и после: 1897 → послевоенная перепись')}</div>
@@ -232,7 +242,7 @@ export default function ShocksView() {
               <tbody>
                 {holoTop.map((t) => (
                   <tr key={t.ru}>
-                    <td>{t.ru}</td>
+                    <td>{cityName(t)}</td>
                     <td className="neg">{t.jewishShare1897 != null ? `${t.jewishShare1897.toFixed(0)}%` : '—'}</td>
                     <td>{t.pop1939 != null ? Math.round(t.pop1939 / 1000) + 'к' : '—'}</td>
                     <td>{t.pop1959 != null ? Math.round(t.pop1959 / 1000) + 'к' : '—'}</td>

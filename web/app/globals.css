@@ -927,6 +927,8 @@ body.map-mode { overflow: hidden; }
     padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
     z-index: 60;
   }
+  /* Открытое меню должно быть поверх карточки района пенсионной модели. */
+  .site-nav.nav-open { z-index: 60; }
   .site-nav.nav-open .site-links { display: flex; }
   .site-links > a { min-height: 44px; display: flex; align-items: center; font-size: 15px; }
   .lang-switch {

@@ -1,7 +1,8 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useLayoutEffect } from 'react';
 import { usePathname } from 'next/navigation';
+import { languageOf, localizedHref } from './navigation';
 import DICT from './be-dict';
 
 export type Lang = 'ru' | 'be';
@@ -18,12 +19,19 @@ const LangContext = createContext<Lang>('ru');
  *  (/be/* → be). Оборачивает всё приложение в layout. */
 export function LangProvider({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const lang: Lang = path.startsWith('/be') ? 'be' : 'ru';
+  const lang = languageOf(path);
+  // При клиентском переходе корневой layout остаётся смонтированным.
+  useLayoutEffect(() => { document.documentElement.lang = lang; }, [lang]);
   return <LangContext.Provider value={lang}>{children}</LangContext.Provider>;
 }
 
 export function useLang(): Lang {
   return useContext(LangContext);
+}
+
+export function useLocalizedHref() {
+  const lang = useLang();
+  return (href: string) => localizedHref(href, lang);
 }
 
 /** Хук для клиентских компонентов: t('Показатель') → бел./рус. */

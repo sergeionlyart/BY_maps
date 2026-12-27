@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DataFile } from '@/lib/types';
+import { useTerritoryNames } from '@/lib/useTerritoryNames';
 import { formatNumber } from '@/lib/series';
 import { CAT } from '@/lib/scales';
-import { useT } from '@/lib/i18n';
+import { useT, useLang } from '@/lib/i18n';
+import { mapHref } from '@/lib/navigation';
 import { releaseFor } from '@/lib/releases';
 import LineChart, { ChartSeries } from './LineChart';
 import MethodDrawer from './MethodDrawer';
@@ -143,17 +144,13 @@ export default function ZipfView() {
   const current = releaseFor('zipf');
   const t = useT();
   const [zipf, setZipf] = useState<ZipfData | null>(null);
-  const [names, setNames] = useState<Record<string, string>>({});
+  const lang = useLang();
+  const names = useTerritoryNames(lang);
   const [year, setYear] = useState(2019);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     fetch('/data/zipf.json').then((r) => r.json()).then(setZipf);
-    fetch('/data/data.json').then((r) => r.json()).then((d: DataFile) => {
-      const m: Record<string, string> = {};
-      for (const t of Object.values(d.territories)) if (t.level === 'city') m[t.id] = t.ru;
-      setNames(m);
-    });
   }, []);
 
   // анимация: автопереключение срезов
@@ -256,7 +253,7 @@ export default function ZipfView() {
         </div>
         <RankSizeScatter
           zipf={zipf} year={year} names={names}
-          onCity={(id) => { window.location.href = `/map?sel=${id}`; }}
+          onCity={(id) => { window.location.href = mapHref(id, lang); }}
         />
       </div>
 

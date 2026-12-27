@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DataFile } from '@/lib/types';
+import { useTerritoryNames } from '@/lib/useTerritoryNames';
 import MethodDrawer from './MethodDrawer';
-import { useT } from '@/lib/i18n';
+import { useT, useLang } from '@/lib/i18n';
+import { mapHref, replaceViewParams } from '@/lib/navigation';
 
 interface Imp { mean: number; p05: number; p95: number }
 interface Driver { f: string; c: number }
@@ -206,7 +207,8 @@ function PdpSpark({ label, pts }: { label: string; pts: [number, number][] }) {
 export default function MLChallengerView() {
   const [d, setD] = useState<Challenger | null>(null);
   const [geo, setGeo] = useState<GeoFeature[] | null>(null);
-  const [names, setNames] = useState<Record<string, string>>({});
+  const lang = useLang();
+  const names = useTerritoryNames(lang);
   const [sel, setSel] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     return new URLSearchParams(window.location.search).get('sel');
@@ -221,11 +223,6 @@ export default function MLChallengerView() {
       ...g2.features.filter((f: GeoFeature) => f.properties.id.startsWith('r-')),
       ...g1.features.filter((f: GeoFeature) => f.properties.id === 'BY-HM'),
     ]));
-    fetch('/data/data.json').then((r) => r.json()).then((data: DataFile) => {
-      const m: Record<string, string> = {};
-      for (const t of Object.values(data.territories)) m[t.id] = t.ru;
-      setNames(m);
-    });
   }, []);
 
   const t = useT();
@@ -234,16 +231,14 @@ export default function MLChallengerView() {
 
   const select = (id: string) => {
     setSel(id);
-    const url = new URL(window.location.href);
-    url.searchParams.set('sel', id);
-    window.history.replaceState(null, '', url);
+    replaceViewParams({ sel: id });
   };
 
   const byId: Record<string, District> = {};
   for (const r of d.districts) byId[r.id] = r;
   const rec = sel ? byId[sel] : null;
 
-  const nm = (id: string) => (names[id] ?? id).replace(' район', '');
+  const nm = (id: string) => (names[id] ?? id).replace(/ (район|раён)$/, '');
   const impRows = [...d.importanceRank, ...d.controls];
   const impMax = Math.max(...impRows.map((k) => Math.max(0, d.importance[k]?.mean ?? 0)));
   const influential = (im: Imp) => im.p05 > 0;
@@ -341,7 +336,7 @@ export default function MLChallengerView() {
       {rec && sel && (
         <div className="chart-block">
           <div className="chart-title">
-            {nm(sel)} · <a href={`/map?sel=${sel}`}>{t('на карту')}</a>{rec.host ? t(' · район с городом обл. подчинения') : ''}
+            {nm(sel)} · <a href={mapHref(sel, lang)}>{t('на карту')}</a>{rec.host ? t(' · район с городом обл. подчинения') : ''}
           </div>
           <div className="stat-row">
             <div className="stat-tile">

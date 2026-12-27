@@ -2,7 +2,7 @@
 
 import ArtifactDownload from './ArtifactDownload';
 import Link from 'next/link';
-import { useT, useLang } from '@/lib/i18n';
+import { useT, useLang, useLocalizedHref } from '@/lib/i18n';
 import { SEAM, SEAM_DESCRIPTION, SEAM_MODEL_NOTE } from '@/lib/seam';
 import { releaseFor } from '@/lib/releases';
 
@@ -11,7 +11,7 @@ const current = releaseFor('seam');
 export default function SeamArtifactBody() {
   const t = useT();
   const be = useLang() === 'be';
-  const p = (path: string) => (be ? '/be' + path : path);
+  const p = useLocalizedHref();
   return (
     <div className="page">
       <div className="page-breadcrumb">

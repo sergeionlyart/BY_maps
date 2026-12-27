@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DataFile } from '@/lib/types';
+import { useTerritoryNames } from '@/lib/useTerritoryNames';
 import LineChart, { ChartSeries } from './LineChart';
 import MethodDrawer from './MethodDrawer';
-import { useT } from '@/lib/i18n';
+import { useT, useLang } from '@/lib/i18n';
+import { mapHref, replaceViewParams } from '@/lib/navigation';
 import { releaseFor } from '@/lib/releases';
 
 interface Sanction { jurisdiction: string; date: string; note?: string }
@@ -112,7 +113,7 @@ function RiskMap({ geo, towns, selected, onSelect, names }: {
       </svg>
       {hover && (
         <div className="chart-tooltip" style={{ left: Math.min(hover.x + 12, width - 240), top: hover.y - 8 }}>
-          <div className="ct-row"><span className="ct-val">{hover.t.ru}</span></div>
+          <div className="ct-row"><span className="ct-val">{names[hover.t.id] ?? hover.t.ru}</span></div>
           <div className="ct-year">{hover.t.enterprise} · {hover.t.industry}</div>
           <div className="ct-year">{t('риск')} {t(hover.t.risk)}{hover.t.nSanctions ? ` · ${t('санкции')}: ${hover.t.nSanctions}` : ''}</div>
         </div>
@@ -125,7 +126,8 @@ export default function MonotownsView() {
   const current = releaseFor('monotowns');
   const [mono, setMono] = useState<MonoData | null>(null);
   const [geo, setGeo] = useState<GeoFeature[] | null>(null);
-  const [names, setNames] = useState<Record<string, string>>({});
+  const lang = useLang();
+  const names = useTerritoryNames(lang, lang === 'be');
   const [industry, setIndustry] = useState<string>('все');
   const [sel, setSel] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
@@ -136,11 +138,6 @@ export default function MonotownsView() {
     fetch('/data/monotowns.json').then((r) => r.json()).then(setMono);
     fetch('/data/geo/adm1.geojson').then((r) => r.json()).then((g) =>
       setGeo(g.features));
-    fetch('/data/data.json').then((r) => r.json()).then((d: DataFile) => {
-      const m: Record<string, string> = {};
-      for (const t of Object.values(d.territories)) m[t.id] = t.ru;
-      setNames(m);
-    });
   }, []);
 
   const t = useT();
@@ -149,9 +146,7 @@ export default function MonotownsView() {
 
   const select = (id: string) => {
     setSel(id);
-    const url = new URL(window.location.href);
-    url.searchParams.set('sel', id);
-    window.history.replaceState(null, '', url);
+    replaceViewParams({ sel: id });
   };
 
   const shown = industry === 'все' ? mono.towns
@@ -165,7 +160,7 @@ export default function MonotownsView() {
   let milestones: { value: number; label: string }[] = [];
   if (rec && rec.index) {
     series = [
-      { name: rec.ru, color: RISK_COLOR[rec.risk],
+      { name: names[rec.id] ?? rec.ru, color: RISK_COLOR[rec.risk],
         points: mono.idxGrid.filter((y) => rec.index![String(y)] != null)
           .map((y) => ({ year: y, value: rec.index![String(y)], major: true })) },
     ];
@@ -204,7 +199,7 @@ export default function MonotownsView() {
           <div className="st-label">{t('В зоне высокого риска')}</div>
           <div className="st-value">{highRisk.length}</div>
           <div className="st-delta">
-            {t('сильная зависимость от одного (санкционного) завода:')} {highRisk.slice(0, 5).map((x) => x.ru).join(', ')}{t('… — уязвимость при негативном сценарии')}
+            {t('сильная зависимость от одного (санкционного) завода:')} {highRisk.slice(0, 5).map((x) => names[x.id] ?? x.ru).join(', ')}{t('… — уязвимость при негативном сценарии')}
           </div>
         </div>
         <div className="stat-tile">
@@ -232,7 +227,7 @@ export default function MonotownsView() {
         </div>
         <div className="chart-block">
           <div className="chart-title">
-            {rec ? `${rec.ru}${t(': население к 1989 = 100')}${rec.gap != null ? t(' (город против типовых того же размера)') : t(' — крупный, сопоставимых по размеру нет')}`
+            {rec ? `${names[rec.id] ?? rec.ru}${t(': население к 1989 = 100')}${rec.gap != null ? t(' (город против типовых того же размера)') : t(' — крупный, сопоставимых по размеру нет')}`
               : t('Выберите город на карте — траектория против типовых')}
           </div>
           {rec && rec.index ? (
@@ -250,7 +245,7 @@ export default function MonotownsView() {
                   </div>
                 </div>
                 <div className="stat-tile">
-                  <div className="st-label">{t('Риск:')} {t(rec.risk)} · <a href={`/map?sel=${rec.id}`}>{t('на карту')}</a></div>
+                  <div className="st-label">{t('Риск:')} {t(rec.risk)} · <a href={mapHref(rec.id, lang)}>{t('на карту')}</a></div>
                   <div className="st-value" style={{ fontSize: 15 }}>
                     {rec.gap != null ? `${rec.gap > 0 ? '+' : ''}${rec.gap} ${t('п.п. к типовым')}` : t('нет пары по размеру')}
                   </div>

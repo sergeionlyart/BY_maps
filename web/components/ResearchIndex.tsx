@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { RESEARCH } from '@/lib/research';
 import { useT, useLang } from '@/lib/i18n';
+import { localizedHref } from '@/lib/navigation';
 
 /** Клиентское тело индекса исследований: заголовок, лид, карточки
  *  опубликованных, раздел «В плане работ», подсказка. Русские UI-строки идут
@@ -10,10 +11,9 @@ import { useT, useLang } from '@/lib/i18n';
 export default function ResearchIndex() {
   const t = useT();
   const lang = useLang();
-  const be = lang === 'be';
   const published = RESEARCH.filter((r) => r.status === 'published');
   const planned = RESEARCH.filter((r) => r.status === 'planned');
-  const artifactsHref = be ? '/be/artifacts' : '/artifacts';
+  const artifactsHref = localizedHref('/artifacts', lang);
   return (
     <div className="page">
       <h1>{t('Исследования')}</h1>
@@ -27,7 +27,7 @@ export default function ResearchIndex() {
         {published.map((r) => (
           <Link
             key={r.slug}
-            href={be ? `/be/research/${r.slug}` : `/research/${r.slug}`}
+            href={localizedHref(`/research/${r.slug}`, lang)}
             className="card"
           >
             <div className="card-code">{r.code} · {t('опубликовано')}</div>

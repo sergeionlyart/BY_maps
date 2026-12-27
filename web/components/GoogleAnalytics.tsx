@@ -1,6 +1,7 @@
 'use client';
 
 import Script from 'next/script';
+import { useT } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 
 // Do not load analytics until the visitor opts in; advertising storage is unused.
@@ -10,6 +11,7 @@ const CONSENT_KEY = 'by-maps-analytics-consent';
 type Consent = 'granted' | 'denied' | null;
 
 export default function GoogleAnalytics() {
+  const t = useT();
   const [consent, setConsent] = useState<Consent>(null);
 
   useEffect(() => {
@@ -45,21 +47,20 @@ export default function GoogleAnalytics() {
 
       {consent === null && (
         <>
-          <section className="analytics-consent" aria-label="Настройки аналитики">
+          <section className="analytics-consent" aria-label={t('Настройки аналитики')}>
             <p>
-              Разрешить анонимную аналитику посещений? Она помогает улучшать карты и
-              исследования. Рекламные инструменты не используются.
+              {t('Разрешить анонимную аналитику посещений? Она помогает улучшать карты и исследования. Рекламные инструменты не используются.')}
             </p>
             <div className="analytics-consent-actions">
               <button type="button" onClick={() => chooseConsent('denied')}>
-                Отклонить
+                {t('Отклонить')}
               </button>
               <button
                 type="button"
                 className="primary"
                 onClick={() => chooseConsent('granted')}
               >
-                Разрешить
+                {t('Разрешить')}
               </button>
             </div>
           </section>

@@ -6,6 +6,7 @@ import type { DataFile, Metric, MapLevel, RaionMode } from '@/lib/types';
 import type { ForecastFile, ScenarioId, JumpoffId } from '@/lib/forecast';
 import { FORECAST_START, JUMPOFF_LABEL } from '@/lib/forecast';
 import { useMedia } from '@/lib/useMedia';
+import { replaceViewParams } from '@/lib/navigation';
 import { useT } from '@/lib/i18n';
 import TimeBar from '@/components/TimeBar';
 import TerritoryCard from '@/components/TerritoryCard';
@@ -47,17 +48,20 @@ export default function MapApp() {
   const [showCities, setShowCities] = useState(true);
   // диплинк ?sel=<id> читается синхронно при монтировании - до эффекта,
   // который синхронизирует выбор обратно в URL
-  const [selected, setSelected] = useState<string | null>(() =>
+  const [selectedId, setSelectedId] = useState<string | null>(() =>
     typeof window === 'undefined'
       ? null
       : new URLSearchParams(window.location.search).get('sel'));
+  const selected = data && selectedId && Object.hasOwn(data.territories, selectedId) ? selectedId : null;
   const [compare, setCompare] = useState<string[]>([]);
   const [tab, setTab] = useState<Tab>('territory');
 
   // мобильные шторки (U-05 контролы, U-06 карточка территории)
   const narrow = useMedia('(max-width: 980px)');
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [cardOpen, setCardOpen] = useState(false);
+  // При прямом входе по ?sel= показываем карточку после проверки района по данным.
+  const [cardOpen, setCardOpen] = useState(Boolean(selectedId));
+  const showCard = narrow && cardOpen && selected !== null;
   const touchY = useRef<number | null>(null);
 
   const t = useT();
@@ -84,14 +88,11 @@ export default function MapApp() {
   // выбранная территория - в URL (для диплинков и «назад»)
   useEffect(() => {
     if (!data) return;
-    const url = new URL(window.location.href);
-    if (selected && data.territories[selected]) url.searchParams.set('sel', selected);
-    else url.searchParams.delete('sel');
-    window.history.replaceState(null, '', url);
+    return replaceViewParams({ sel: selected });
   }, [selected, data]);
 
   const select = (id: string | null) => {
-    setSelected(id);
+    setSelectedId(id);
     if (id) {
       setTab('territory');
       // на мобильном карточка и шторка настроек — взаимоисключающие (обе fixed)
@@ -269,7 +270,7 @@ export default function MapApp() {
           </div>
         )}
 
-        <aside className={`side ${cardOpen ? 'sheet-open' : ''}`}>
+        <aside className={`side ${showCard ? 'sheet-open' : ''}`}>
           <div
             className="sheet-handle"
             onClick={() => setCardOpen(false)}
@@ -325,7 +326,7 @@ export default function MapApp() {
         />
       )}
 
-      {(settingsOpen || cardOpen) && (
+      {(settingsOpen || showCard) && (
         <div
           className="sheet-backdrop"
           onClick={() => { setSettingsOpen(false); setCardOpen(false); }}

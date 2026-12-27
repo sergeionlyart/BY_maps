@@ -6,7 +6,7 @@ import { RESEARCH } from '@/lib/research';
 import { releaseFor, releasesForPage } from '@/lib/releases';
 import Markdown from '@/components/Markdown';
 import AuthorCard from '@/components/AuthorCard';
-import { useT, useLang } from '@/lib/i18n';
+import { useT, useLang, useLocalizedHref } from '@/lib/i18n';
 
 const forecast = releaseFor('forecast');
 const pyramid = releaseFor('pyramid');
@@ -34,8 +34,7 @@ const PROMPTS = [
 export default function ArtifactsIndexBody({ introBody }: { introBody: string }) {
   const t = useT();
   const lang = useLang();
-  const be = lang === 'be';
-  const p = (path: string) => (be ? '/be' + path : path);
+  const p = useLocalizedHref();
   const published = RESEARCH.filter((r) => r.status === 'published' && r.artifact);
 
   return (
@@ -99,22 +98,22 @@ export default function ArtifactsIndexBody({ introBody }: { introBody: string })
         {t('Проверено в чистом окружении (Ubuntu 22, Python 3.10, Node 20). Сценарий A не требует репозитория вообще — достаточно скачанного пакета.')}
       </p>
       <h3>{t('A. Проверить одно исследование без репозитория (15–30 минут)')}</h3>
-      <pre><code>{`sha256sum ${example.file}     # 1. целостность (сверить с catalog.json)
+      <pre><code>{`sha256sum ${example.file}     # 1. ${t('целостность (сверить с catalog.json)')}
 unzip ${example.file} && cd ${example.directory}
-cat README.md LIMITATIONS.md          # 2. что утверждается и чего НЕ утверждается
-sha256sum -c checks/checksums.sha256  # 3. целостность каждого файла пакета
-bash code/run.sh                      # 4. полный расчёт от сырых данных до финальных
-                                      #    со сверкой expected_results в допусках`}</code></pre>
+cat README.md LIMITATIONS.md          # 2. ${t('что утверждается и чего НЕ утверждается')}
+sha256sum -c checks/checksums.sha256  # 3. ${t('целостность каждого файла пакета')}
+bash code/run.sh                      # 4. ${t('полный расчёт от сырых данных до финальных')}
+                                      #    ${t('со сверкой expected_results в допусках')}`}</code></pre>
       <p>
         {t('Успех: ')}<code>run.sh</code>{t(' завершается кодом 0 и сообщает о совпадении с эталоном. Файлы в ')}<code>data/final/</code>{t(' в точности совпадают с опубликованными на сайте. ')}<strong>{t('Вариант для агента:')}</strong>{t(' передайте архив своей LLM-системе с инструкцией «выполни задания из AGENT.md» (готовые промпты — ниже).')}
       </p>
       <h3>{t('B. Полное воспроизведение из репозитория')}</h3>
       <pre><code>{`git clone https://github.com/sergeionlyart/BY_maps && cd BY_maps
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt  # shapely pytest pyyaml
-.venv/bin/python -m etl.build                     # сборка web/public/data
-.venv/bin/python -m pytest etl/tests/ -q          # 155 инвариантов данных
-.venv/bin/python -m etl.artifacts.build --all --check   # байт-воспроизводимость (CI-гейт)
-.venv/bin/python -m etl.artifacts.validate --all  # прогон run.sh каждого + сверка допусков`}</code></pre>
+.venv/bin/python -m etl.build                     # ${t('сборка web/public/data')}
+.venv/bin/python -m pytest etl/tests/ -q          # ${t('155 инвариантов данных')}
+.venv/bin/python -m etl.artifacts.build --all --check   # ${t('байт-воспроизводимость (CI-гейт)')}
+.venv/bin/python -m etl.artifacts.validate --all  # ${t('прогон run.sh каждого + сверка допусков')}`}</code></pre>
       <p>
         {t('Контрольные значения прогноза (official-ряд): базовый сценарий 2050 — 7 529 тыс., 2075 — 5 970 тыс.; калибровка base-2050 к медиане UN WPP 2024 — +1,0% (гейт ±3%); бэктест 2009→2019 — −0,4% (гейт ±2%); 80% интервал вероятностного веера на 2050 — [7 042; 8 046] тыс. Монте-Карло использует фиксированный seed (20260712) — квантили детерминированы.')}
       </p>

@@ -16,9 +16,10 @@
  *  Расчёт/данные не менялись - те же useMemo, что были в исходном коде. */
 
 import { useEffect, useMemo, useState } from 'react';
+import { replaceViewParams } from '@/lib/navigation';
 import { useT, useLang } from '@/lib/i18n';
 import { releaseFor } from '@/lib/releases';
-import type { DataFile } from '@/lib/types';
+import { useTerritoryNames } from '@/lib/useTerritoryNames';
 import type { PensionFile, PolicyId, ScenarioId, JumpoffId } from '@/lib/pension';
 import { POLICIES, SCENARIOS, JUMPOFFS, POLICY_LABEL, valueAt, countBelowThreshold, seriesKey as mkSeriesKey } from '@/lib/pension';
 import { SCENARIO_LABEL, JUMPOFF_LABEL } from '@/lib/forecast';
@@ -53,7 +54,7 @@ export default function PensionView() {
 
   const [pf, setPf] = useState<PensionFile | null>(null);
   const [geo, setGeo] = useState<GeoFeature[] | null>(null);
-  const [names, setNames] = useState<Record<string, { ru: string; be: string }>>({});
+  const names = useTerritoryNames(lang);
 
   const [year, setYear] = useState<number>(() => {
     const y = parseInt(readParam('year') ?? '', 10);
@@ -90,43 +91,27 @@ export default function PensionView() {
     fetch('/data/geo/adm2.geojson').then((r) => r.json()).then((g) => {
       if (alive) setGeo(g.features.filter((f: GeoFeature) => f.properties.id.startsWith('r-')));
     });
-    fetch('/data/data.json').then((r) => r.json()).then((d: DataFile) => {
-      if (!alive) return;
-      const m: Record<string, { ru: string; be: string }> = {};
-      for (const terr of Object.values(d.territories)) m[terr.id] = { ru: terr.ru, be: terr.be };
-      setNames(m);
-    });
     return () => { alive = false; };
   }, []);
 
-  // deep-link: запись состояния с дебаунсом (регресс INF-08/INF-11 - без
-  // дебаунса быстрое перетаскивание слайдера роняет replaceState с
-  // SecurityError на лимите браузера ~100 вызовов/10 с).
   useEffect(() => {
     if (!pf) return;
-    const id = window.setTimeout(() => {
-      const url = new URL(window.location.href);
-      url.searchParams.set('year', String(year));
-      if (scenario !== 'base') url.searchParams.set('scenario', scenario); else url.searchParams.delete('scenario');
-      if (jumpoff !== 'official') url.searchParams.set('jumpoff', jumpoff); else url.searchParams.delete('jumpoff');
-      if (policy !== 'as_is') url.searchParams.set('policy', policy); else url.searchParams.delete('policy');
-      if (selected !== DEFAULT_TERRITORY) url.searchParams.set('sel', selected); else url.searchParams.delete('sel');
-      if (layer !== 'simple') url.searchParams.set('copy', layer); else url.searchParams.delete('copy');
-      try {
-        window.history.replaceState(null, '', url.toString());
-      } catch {
-        // лимит браузера на replaceState - пропускаем тик, догонит следующий
-      }
-    }, 350);
-    return () => window.clearTimeout(id);
+    return replaceViewParams({
+      year,
+      scenario: scenario !== 'base' ? scenario : null,
+      jumpoff: jumpoff !== 'official' ? jumpoff : null,
+      policy: policy !== 'as_is' ? policy : null,
+      sel: selected !== DEFAULT_TERRITORY ? selected : null,
+      copy: layer !== 'simple' ? layer : null,
+    });
   }, [pf, year, scenario, jumpoff, policy, selected, layer]);
 
   const key = mkSeriesKey(scenario, jumpoff);
 
-  const nameFor = (id: string) => (lang === 'be' ? (names[id]?.be || names[id]?.ru) : names[id]?.ru) ?? id;
+  const nameFor = (id: string) => names[id] ?? id;
 
   const raionIds = useMemo(
-    () => Object.keys(pf?.territories ?? {}).sort((a, b) => nameFor(a).localeCompare(nameFor(b), 'ru')),
+    () => Object.keys(pf?.territories ?? {}).sort((a, b) => nameFor(a).localeCompare(nameFor(b), lang)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [pf, lang, names],
   );
@@ -222,7 +207,7 @@ export default function PensionView() {
         <PensionMap
           geo={geo}
           pf={pf}
-          names={Object.fromEntries(raionIds.map((id) => [id, nameFor(id)]))}
+          names={names}
           policy={policy}
           seriesKey={key}
           year={year}

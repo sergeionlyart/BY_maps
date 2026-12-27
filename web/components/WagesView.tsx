@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DataFile } from '@/lib/types';
-import { useT } from '@/lib/i18n';
+import { useTerritoryNames } from '@/lib/useTerritoryNames';
+import { useT, useLang } from '@/lib/i18n';
+import { mapHref, replaceViewParams } from '@/lib/navigation';
 import { releaseFor } from '@/lib/releases';
 import MethodDrawer from './MethodDrawer';
 
@@ -228,7 +229,7 @@ function WageScatter({ wages, names, selected, onSelect }: {
           return (
             <text key={t} x={X(r.wageRel * 100) + 8} y={Y(r.popChange) - 6}
               fontSize="10" fill="var(--ink-2)">
-              {(names[t] ?? t).replace(' район', '')}
+              {(names[t] ?? t).replace(/ (район|раён)$/, '')}
             </text>
           );
         })}
@@ -253,7 +254,8 @@ export default function WagesView() {
   const t = useT();
   const [wages, setWages] = useState<WagesData | null>(null);
   const [geo, setGeo] = useState<GeoFeature[] | null>(null);
-  const [names, setNames] = useState<Record<string, string>>({});
+  const lang = useLang();
+  const names = useTerritoryNames(lang);
   const [sel, setSel] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     return new URLSearchParams(window.location.search).get('sel');
@@ -263,20 +265,13 @@ export default function WagesView() {
     fetch('/data/wages.json').then((r) => r.json()).then(setWages);
     fetch('/data/geo/adm2.geojson').then((r) => r.json()).then((g) => setGeo(
       g.features.filter((f: GeoFeature) => f.properties.id.startsWith('r-'))));
-    fetch('/data/data.json').then((r) => r.json()).then((d: DataFile) => {
-      const m: Record<string, string> = {};
-      for (const t of Object.values(d.territories)) m[t.id] = t.ru;
-      setNames(m);
-    });
   }, []);
 
   if (!wages || !geo) return <p className="hint">{t('Загрузка данных…')}</p>;
 
   const select = (id: string) => {
     setSel(id);
-    const url = new URL(window.location.href);
-    url.searchParams.set('sel', id);
-    window.history.replaceState(null, '', url);
+    replaceViewParams({ sel: id });
   };
 
   const m = wages.regressions.main;
@@ -333,7 +328,7 @@ export default function WagesView() {
       {rec && sel && (
         <div className="stat-row">
           <div className="stat-tile">
-            <div className="st-label">{names[sel] ?? sel} · <a href={`/map?sel=${sel}`}>{t('на карту')}</a></div>
+            <div className="st-label">{names[sel] ?? sel} · <a href={mapHref(sel, lang)}>{t('на карту')}</a></div>
             <div className="st-value">{(rec.wageRel * 100).toFixed(0)}%</div>
             <div className="st-delta">{t('минской зарплаты (среднее')} {wages.wageYears[0]}–{wages.wageYears[1]}){rec.wage2025 ? ` · ${Math.round(rec.wage2025)} BYN ${t('в')} 2025` : ''}</div>
           </div>

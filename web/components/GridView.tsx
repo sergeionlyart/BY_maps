@@ -20,6 +20,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useT, useLang } from '@/lib/i18n';
+import { localizedHref, replaceViewParams } from '@/lib/navigation';
+import { useTerritoryNames } from '@/lib/useTerritoryNames';
 import MethodDrawer from './MethodDrawer';
 import GridMap from './grid/GridMap';
 import StoryPanel from './grid/StoryPanel';
@@ -141,10 +143,10 @@ export default function GridView() {
   const [playing, setPlaying] = useState(false);
   const [hoveredHint, setHoveredHint] = useState<string | null>(null);
   const [cell, setCell] = useState<{ lon: number; lat: number; value: number | null; exact: boolean; raionId?: string | null } | null>(null);
-  const [territory, setTerritory] = useState<{ id: string; name: string; value: number | null } | null>(null);
+  const [territory, setTerritory] = useState<{ id: string; value: number | null } | null>(null);
   const [snapNotice, setSnapNotice] = useState<string | null>(null);
-  const initDone = useRef(false);
-  const territoryNames = useRef<Record<string, { ru: string; be: string }> | null>(null);
+  const [urlReady, setUrlReady] = useState(false);
+  const territoryNames = useTerritoryNames(lang, metric === 'network');
 
   useEffect(() => {
     Promise.all([
@@ -152,17 +154,6 @@ export default function GridView() {
       fetch('/data/geo/adm2.geojson').then((r) => r.json()),
     ]).then(([adm1, adm2]) => { geoRef.current = { adm1, adm2 }; setGeoLoaded(true); });
   }, []);
-
-  useEffect(() => {
-    if (metric !== 'network' || territoryNames.current) return;
-    fetch('/data/data.json').then((r) => r.json()).then((d) => {
-      const m: Record<string, { ru: string; be: string }> = {};
-      for (const [id, tr] of Object.entries(d.territories as Record<string, { ru: string; be: string }>)) {
-        m[id] = { ru: tr.ru, be: tr.be };
-      }
-      territoryNames.current = m;
-    });
-  }, [metric]);
 
   const currentStep = mode === 'story' ? STORY_STEPS[storyStepIdx] : null;
   const highwaysNeeded = currentStep?.overlay === 'river-buffer' || currentStep?.overlay === 'matrix'
@@ -174,8 +165,8 @@ export default function GridView() {
 
   // deep-link: чтение при монтировании - ?story=N приоритетнее v1-параметров
   useEffect(() => {
-    if (!data || initDone.current) return;
-    initDone.current = true;
+    if (!data || urlReady) return;
+    setUrlReady(true);
     const p = new URLSearchParams(window.location.search);
     const storyParam = parseInt(p.get('story') ?? '', 10);
     if (storyParam >= 1 && storyParam <= STORY_STEPS.length) {
@@ -201,35 +192,21 @@ export default function GridView() {
     if (v === 'A' || v === 'B') setVariant(v);
     if (p.get('borders') === '1') setShowBorders(true);
     if (p.get('track') === '1') setShowTrack(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data]);
+  }, [data, urlReady]);
 
-  // deep-link: запись, с дебаунсом 350 мс
   useEffect(() => {
-    if (!data) return;
-    const id = window.setTimeout(() => {
-      const url = new URL(window.location.href);
-      if (mode === 'story') {
-        url.searchParams.set('story', String(storyStepIdx + 1));
-        for (const k of ['year', 'metric', 'scenario', 'variant', 'borders', 'track']) url.searchParams.delete(k);
-      } else {
-        url.searchParams.delete('story');
-        url.searchParams.set('year', String(year));
-        url.searchParams.set('metric', metric);
-        if (year > 2020) {
-          url.searchParams.set('scenario', scenario);
-          url.searchParams.set('variant', variant);
-        } else {
-          url.searchParams.delete('scenario');
-          url.searchParams.delete('variant');
-        }
-        if (showBorders) url.searchParams.set('borders', '1'); else url.searchParams.delete('borders');
-        if (showTrack) url.searchParams.set('track', '1'); else url.searchParams.delete('track');
-      }
-      try { window.history.replaceState(null, '', url); } catch { /* лимит истории - следующая запись догонит */ }
-    }, 350);
-    return () => window.clearTimeout(id);
-  }, [data, mode, storyStepIdx, year, metric, scenario, variant, showBorders, showTrack]);
+    if (!urlReady) return;
+    const free = mode === 'free';
+    return replaceViewParams({
+      story: free ? null : storyStepIdx + 1,
+      year: free ? year : null,
+      metric: free ? metric : null,
+      scenario: free && year > 2020 ? scenario : null,
+      variant: free && year > 2020 ? variant : null,
+      borders: free && showBorders ? '1' : null,
+      track: free && showTrack ? '1' : null,
+    });
+  }, [urlReady, mode, storyStepIdx, year, metric, scenario, variant, showBorders, showTrack]);
 
   // История: применить пресет шага (год/метрика/зум/подсветка), запустить
   // прокрутку один раз при входе на шаг (не при reduced-motion).
@@ -339,10 +316,8 @@ export default function GridView() {
     pauseUser();
     if (!data || mode === 'story') return;
     setCell(null);
-    const names = territoryNames.current;
-    const name = names?.[id]?.[lang] ?? names?.[id]?.ru ?? id;
     const value = data.territories[id]?.network_per_capita?.road_km_per_1000 ?? null;
-    setTerritory({ id, name, value });
+    setTerritory({ id, value });
   }
 
   function handleShareStep() {
@@ -731,7 +706,7 @@ export default function GridView() {
             <div className="gv-cell-card" role="status">
               <button className="gv-cell-close" onClick={() => setTerritory(null)} aria-label={t('закрыть')}>×</button>
               <p>
-                <strong>{territory.name}</strong> — {territory.value != null ? (
+                <strong>{territoryNames[territory.id] ?? territory.id}</strong> — {territory.value != null ? (
                   <>{territory.value.toFixed(1)} {t('км дороги на 1000 жителей')}</>
                 ) : t('данных по сети нет')} <span className="urban-badge">{t('снимок 2026')}</span>
               </p>
@@ -780,11 +755,11 @@ export default function GridView() {
       <div className="gv-next" role="note">
         <strong>{t('Смежные материалы.')}</strong>{' '}
         {t('«Страна не вымирает. Она переезжает» — читаемая статья с двадцатью иллюстрациями по этому исследованию, пятнадцать минут чтения;')}{' '}
-        <a href={lang === 'be' ? '/be/article/grid' : '/article/grid'}>{t('открыть')}</a>.{' '}
+        <a href={localizedHref('/article/grid', lang)}>{t('открыть')}</a>.{' '}
         {t('«Цена пустеющей карты» (INF-12) — тот же процесс изнутри городов;')}{' '}
-        <a href={lang === 'be' ? '/be/research/urban-overhang' : '/research/urban-overhang'}>{t('открыть')}</a>.{' '}
+        <a href={localizedHref('/research/urban-overhang', lang)}>{t('открыть')}</a>.{' '}
         {t('«Беларусь из космоса» (INF-08) — независимый спутниковый сенсор, который и обнаружил расхождение выше;')}{' '}
-        <a href={lang === 'be' ? '/be/research/nightlights' : '/research/nightlights'}>{t('открыть')}</a>.
+        <a href={localizedHref('/research/nightlights', lang)}>{t('открыть')}</a>.
       </div>
 
       <div className="hint src-note">

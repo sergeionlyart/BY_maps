@@ -5,7 +5,8 @@ import type { ForecastFile, ScenarioId } from '@/lib/forecast';
 import { SCENARIO_LABEL } from '@/lib/forecast';
 import { formatPct, valueAt } from '@/lib/series';
 import { CAT } from '@/lib/scales';
-import { useT } from '@/lib/i18n';
+import { useLang, useT } from '@/lib/i18n';
+import { localizedHref } from '@/lib/navigation';
 import LineChart, { ChartSeries } from './LineChart';
 
 interface Props {
@@ -21,6 +22,7 @@ const OBL_CENTERS = ['c-minsk', 'c-homiel', 'c-mahilou', 'c-viciebsk', 'c-hrodna
 /** Панель урбанизации и концентрации населения (по стране). */
 export default function UrbanPanel({ data, year, forecast, scenario = 'base' }: Props) {
   const t = useT();
+  const lang = useLang();
   const byPop = data.territories['BY'].pop;
   // знаменатель: население страны в современных границах; для годов без
   // прямой оценки (1923, 1926, 1939) - линейная интерполяция
@@ -113,7 +115,7 @@ export default function UrbanPanel({ data, year, forecast, scenario = 'base' }: 
         {forecast ? t(' Прогнозная часть — сумма городских прогнозов этапа 5 (199 городов; гп с рядами, оборванными до 2019 г., не прогнозируются).') : ''}
       </p>
       <p className="src-note">
-        <a href="/research/zipf">{t('→ Исследование INF-01: иерархия городов и закон Ципфа, 1897–2026')}</a> {t('— почему Минск в 4 раза больше Гомеля при «ципфовском» ожидании 2×.')}
+        <a href={localizedHref('/research/zipf', lang)}>{t('→ Исследование INF-01: иерархия городов и закон Ципфа, 1897–2026')}</a> {t('— почему Минск в 4 раза больше Гомеля при «ципфовском» ожидании 2×.')}
       </p>
     </div>
   );

@@ -1,6 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useLang, type Lang } from '@/lib/i18n';
+import { localizedHref } from '@/lib/navigation';
 import { slugify } from '@/lib/slug';
 
 /** Минимальный безопасный рендерер Markdown для методблоков, методики и
@@ -12,9 +14,11 @@ import { slugify } from '@/lib/slug';
 const CHIP: Record<string, string> = {
   'Данные': 'data', 'Расчёт': 'calc', 'Модель': 'model',
   'Интерпретация': 'interp', 'Гипотеза': 'interp',
+  'Даныя': 'data', 'Разлік': 'calc', 'Мадэль': 'model',
+  'Інтэрпрэтацыя': 'interp', 'Гіпотэза': 'interp',
 };
 
-function inline(text: string, key = 0): React.ReactNode[] {
+function renderInline(text: string, lang: Lang, key: number): React.ReactNode[] {
   const out: React.ReactNode[] = [];
   // ссылки, жирный, курсив, код - по очереди через один общий regex
   const re = /\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`/g;
@@ -24,16 +28,16 @@ function inline(text: string, key = 0): React.ReactNode[] {
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
     if (m[1] !== undefined) {
-      const href = m[2];
+      const href = localizedHref(m[2], lang);
       const external = /^https?:/.test(href);
       out.push(
         <a key={`${key}-${i++}`} href={href} target={external ? '_blank' : undefined}
-          rel={external ? 'noreferrer' : undefined}>{inline(m[1], key + 1)}</a>,
+          rel={external ? 'noreferrer' : undefined}>{renderInline(m[1], lang, key + 1)}</a>,
       );
     } else if (m[3] !== undefined) {
-      out.push(<strong key={`${key}-${i++}`}>{inline(m[3], key + 1)}</strong>);
+      out.push(<strong key={`${key}-${i++}`}>{renderInline(m[3], lang, key + 1)}</strong>);
     } else if (m[4] !== undefined) {
-      out.push(<em key={`${key}-${i++}`}>{inline(m[4], key + 1)}</em>);
+      out.push(<em key={`${key}-${i++}`}>{renderInline(m[4], lang, key + 1)}</em>);
     } else if (m[5] !== undefined) {
       out.push(<code key={`${key}-${i++}`}>{m[5]}</code>);
     }
@@ -44,7 +48,9 @@ function inline(text: string, key = 0): React.ReactNode[] {
 }
 
 export default function Markdown({ text }: { text: string }) {
+  const lang = useLang();
   const blocks = useMemo(() => {
+    const inline = (value: string, key: number) => renderInline(value, lang, key);
     const lines = text.split('\n');
     const out: React.ReactNode[] = [];
     let i = 0;
@@ -175,7 +181,7 @@ export default function Markdown({ text }: { text: string }) {
       out.push(<p key={k++}>{inline(buf.join(' '), k)}</p>);
     }
     return out;
-  }, [text]);
+  }, [text, lang]);
 
   return <div className="md">{blocks}</div>;
 }

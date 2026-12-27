@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ARTICLES } from '@/lib/articles';
-import { beTwin } from '@/lib/seo';
+import { localizedHref } from '@/lib/navigation';
 import DICT from '@/lib/be-dict';
 
 /** lib/i18n.tsx помечен 'use client' целиком (там же LangProvider/useT), поэтому
@@ -21,7 +21,7 @@ export default function ArticlesMenu({ current, lang }: { current: string; lang:
       <ul>
         {ARTICLES.map((a) => {
           const isCurrent = a.path === current;
-          const href = lang === 'be' ? beTwin(a.path) : a.path;
+          const href = localizedHref(a.path, lang);
           return (
             <li key={a.path}>
               {isCurrent
