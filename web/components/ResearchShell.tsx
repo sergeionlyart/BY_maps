@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import AuthorCard from '@/components/AuthorCard';
 import JsonLd from '@/components/JsonLd';
 import { articleJsonLd } from '@/lib/seo';
+import { releasesForPage } from '@/lib/releases';
 import { useT, useLang } from '@/lib/i18n';
 
 /** Клиентская оболочка страницы исследования: хлебные крошки + заголовок +
@@ -13,14 +14,18 @@ import { useT, useLang } from '@/lib/i18n';
  *  и BE (/be/research/*) — различие даёт словарь + языковой контекст. */
 export default function ResearchShell({
   code,
-  version,
+  slug,
+  studyVersion,
   title,
   lead,
   hideHeader,
   children,
 }: {
   code: string;
-  version?: string;
+  /** Идентификатор маршрута, в том числе ml для пакета mlchallenger. */
+  slug: string;
+  /** Научная версия может отличаться от версии ZIP. */
+  studyVersion?: string;
   title: string;
   lead: string;
   /** Скрыть <h1>/лид оболочки, когда вьюшка сама рисует заголовок и лид
@@ -33,6 +38,9 @@ export default function ResearchShell({
   const t = useT();
   const lang = useLang();
   const pathname = usePathname();
+  const be = lang === 'be';
+  const base = be ? '/be' : '';
+  const [current, related] = releasesForPage(slug);
   return (
     <div className="page page-wide">
       <JsonLd
@@ -45,10 +53,23 @@ export default function ResearchShell({
         })}
       />
       <div className="page-breadcrumb">
-        <Link href={lang === 'be' ? '/be/research' : '/research'}>{t('Исследования')}</Link>
+        <Link href={`${base}/research`}>{t('Исследования')}</Link>
+        {' · '}{code}
+        {studyVersion && ` · ${be ? 'даследаванне' : 'исследование'} v${studyVersion}`}
         {' · '}
-        {code}
-        {version ? ` · ${version}` : ''}
+        <Link href={`${base}/artifacts/${slug}`}>{t('пакет')} v{current.version}</Link>
+        {' · '}
+        <a href={current.href} download>
+          {be ? 'Спампаваць ZIP' : 'Скачать ZIP'} ({current.sizeLabel})
+        </a>
+        {related && (
+          <>
+            {' · '}
+            <a href={related.href} download>
+              {t('Связанный пакет: расхождение свет/статистика')} v{related.version} (ZIP, {related.sizeLabel})
+            </a>
+          </>
+        )}
       </div>
       {!hideHeader && (
         <>

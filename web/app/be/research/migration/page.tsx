@@ -2,7 +2,6 @@ import { publicationFacts } from '@/lib/publicationFacts';
 import type { Metadata } from 'next';
 import MigrationView from '@/components/MigrationView';
 import ResearchShell from '@/components/ResearchShell';
-import { releaseFor } from '@/lib/releases';
 import { authors, altFor } from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -14,11 +13,10 @@ export const metadata: Metadata = {
 };
 
 export default function MigrationPage() {
-  const current = releaseFor('migration');
   return (
     <ResearchShell
       code="INF-05"
-      version={`пакет v${current.version}`}
+      slug="migration"
       title="Миграция в Беларуси с 1959 года и отъезд за рубеж после 2020 года"
       lead={publicationFacts('be').migrationLead}
     >

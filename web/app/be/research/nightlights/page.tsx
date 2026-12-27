@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import NightlightsV3View from '@/components/nightlights/NightlightsV3View';
 import ResearchShell from '@/components/ResearchShell';
-import { releaseFor } from '@/lib/releases';
 import { authors, altFor } from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -13,11 +12,11 @@ export const metadata: Metadata = {
 };
 
 export default function NightlightsPage() {
-  const current = releaseFor('nightlights');
   return (
     <ResearchShell
       code="INF-08"
-      version={`даследаванне v2.1.1 · пакет v${current.version}`}
+      slug="nightlights"
+      studyVersion="2.1.1"
       title="Беларусь из космоса, 1992–2075: где гаснет свет"
       lead="Ночная светимость — независимый, но непрямой источник о пространственной активности: она отражает сочетание жилья, дорог, услуг, промышленности, энергопотребления и технологии освещения. Ряд охватывает 33 года: реконструкция VIIRS-like с 1992 года, реальные наблюдения VIIRS 2012–2024 и модельная визуализация до 2075-го (три сценария, два стартовых ряда; каждый модельный кадр помечен маркером «МОДЕЛЬ»). Наиболее интересны не годы, когда свет повторяет статистику, а территории, где показатели расходятся: это сигнал, что данные описывают разные процессы или существующего объяснения недостаточно. Три таких кандидата — Минская агломерация, зона Смолевичи–Жодино и Островец — разобраны в блоке «Что здесь не сходится»; расхождение — точка для дополнительного исследования, а не готовый диагноз."
     >
