@@ -52,8 +52,22 @@ npm run build     # статический экспорт в web/out
 cd web && vercel deploy --prod
 ```
 
-CI (GitHub Actions, `.github/workflows/ci.yml`): pytest → vitest → tsc →
-next build на каждый push.
+Перед отправкой ветки выполните проверки из корня проекта с Python 3.11
+и Node.js 20. Установите зависимости Python в `.venv` по инструкции выше.
+
+```bash
+(cd web && npm ci)
+make ci-local
+```
+
+Команда собирает данные, запускает pytest, Vitest, проверку типов и экспорт
+сайта. Затем она сверяет каталог, побайтово пересобирает действующие пакеты
+во временной папке и выполняет `run.sh` каждого ZIP, включая архивные версии.
+Последний шаг может занять десятки минут. Для быстрой диагностики файлов
+достаточно `.venv/bin/python -m pytest etl/tests/test_artifacts.py -q -k zip_matches_staged_content`.
+
+GitHub Actions запускает CI при открытии и обновлении PR и при push
+в `master`. Отправка ветки разработки без PR не запускает этот процесс.
 
 ## Исследования и проверяемые артефакты
 

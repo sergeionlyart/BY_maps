@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { AGING_ARTIFACT as current } from '@/lib/research';
 import { useT, useLang } from '@/lib/i18n';
 
 export default function AgingArtifactBody() {
@@ -19,13 +20,13 @@ export default function AgingArtifactBody() {
 
       <h2>{t('Версии')}</h2>
       <div className="card">
-        <div className="card-code">v1.0.3 · 2026-07-12 · {t('git-тег')} artifact-aging-v1.0.3</div>
+        <div className="card-code">v{current.version} · 2026-07-12 · {t('git-тег')} artifact-aging-v{current.version}</div>
         <p>
           {t('Исправлен баг бисекции ОПЖ в общем модуле lifetable (найден агентным аудитом вероятностного слоя прогноза): при раннем выходе цикла возвращалось непроверенное k. На контрфакт влияние минимально (изменился один незаданный в контроле показатель — naturalCagr Кормянского района −0,24 → −0,25); все заявленные метрики без изменений.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-aging-v1.0.3.zip" download>
-            ⬇ by-maps-aging-v1.0.3.zip (711 КБ)
+          <a href={`/artifacts/${current.file}`} download>
+            ⬇ {current.file} ({current.sizeKb} КБ)
           </a>
         </div>
       </div>
@@ -64,7 +65,7 @@ export default function AgingArtifactBody() {
       </div>
 
       <h2>{t('Состав')}</h2>
-      <pre><code>{`by-maps-aging-v1.0.0/
+      <pre><code>{`${current.directory}/
 ├── README.md · AGENT.md · LIMITATIONS.md · PROVENANCE.md · CHANGELOG.md
 ├── manifest.json                    машиночитаемое описание (sha256, допуски)
 ├── sources/registry.csv             реестр первоисточников (WP-F1)
@@ -78,7 +79,7 @@ export default function AgingArtifactBody() {
 └── checks/                          инварианты, ожидаемые результаты, chksums`}</code></pre>
 
       <h2>{t('Быстрая проверка')}</h2>
-      <pre><code>{`unzip by-maps-aging-v1.0.0.zip && cd by-maps-aging-v1.0.0
+      <pre><code>{`unzip ${current.file} && cd ${current.directory}
 bash code/run.sh          # только стандартная библиотека Python >= 3.10
 # == 1/3 Расчёт индикаторов и контрфактной передвижки ==
 # == 2/3 Инварианты ==

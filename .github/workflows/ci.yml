@@ -1,7 +1,10 @@
 name: CI
 
 on:
+  # Ветки разработки проверяются локально и в PR. Не дублируем долгую
+  # валидацию всех ZIP на push в ветку открытого PR.
   push:
+    branches: [master]
   pull_request:
 
 jobs:

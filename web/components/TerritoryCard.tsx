@@ -6,7 +6,7 @@ import type { DataFile, Territory, RaionMode } from '@/lib/types';
 import type { ForecastFile, ScenarioId, JumpoffId } from '@/lib/forecast';
 import { forecastAt, hasAdjusted, FORECAST_START, SCENARIO_LABEL, SCENARIO_STYLE } from '@/lib/forecast';
 import { seriesPoints, valueAt, formatNumber, formatCompact, formatPct, DTYPE_LABEL } from '@/lib/series';
-import { raionBreakdown, cityDensity } from '@/lib/metrics';
+import { raionBreakdown, excludesCenters, forecastPoints, relativeChange, territoryReading } from '@/lib/metrics';
 import { CAT } from '@/lib/scales';
 import LineChart, { ChartSeries } from './LineChart';
 
@@ -65,12 +65,15 @@ export default function TerritoryCard({ data, forecast, scenario = 'base', jumpo
   }, [tid, tlevel]);
   if (!t) return <p className="hint">{tl('Выберите территорию на карте.')}</p>;
 
-  const mainSeries = t.level === 'raion' && raionMode === 'noCenter' ? t.popNoCenter : t.pop;
+  const context = { data, forecast, scenario, jumpoff, raionMode };
+  const without = excludesCenters(t, raionMode);
   // исторические плитки не выходят за границу факта (прогноз - отдельной плиткой)
   const histYear = Math.min(year, FORECAST_START);
-  const now = valueAt(mainSeries, histYear);
-  const base = valueAt(mainSeries, baseYear);
-  const change = now && base && base.value > 0 ? now.value / base.value - 1 : null;
+  const { historical: now, series, density } = territoryReading(t, context, histYear);
+  const base = valueAt(series, baseYear);
+  const change = relativeChange(now?.value ?? null, base?.value ?? null);
+  const projection = year > FORECAST_START && forecast ? territoryReading(t, context, year) : null;
+  const projectedChange = relativeChange(projection?.population ?? null, base?.value ?? null);
   const abs = now && base ? now.value - base.value : null;
 
   const breakdown = t.level === 'raion' ? raionBreakdown(data, t, histYear) : null;
@@ -119,23 +122,16 @@ export default function TerritoryCard({ data, forecast, scenario = 'base', jumpo
 
   // прогноз (веер q10-q90) для страны, областей и Минска
   const useAdj = jumpoff === 'adjusted' && hasAdjusted(forecast ?? null, t.id);
-  const fentry = (useAdj ? forecast!.adjusted![t.id][scenario] : undefined)
-    ?? forecast?.territories[t.id]?.[scenario];
-  if (forecast && fentry) {
+  const projectedPoints = forecastPoints(t, context);
+  if (projectedPoints.length) {
     chart.push({
-      name: `${tl('Прогноз')} (${tl(SCENARIO_LABEL[scenario])})`,
+      name: `${tl('Прогноз')}${without ? tl(', без центра') : ''} (${tl(SCENARIO_LABEL[scenario])})`,
       color: SCENARIO_STYLE[scenario].color,
       dash: SCENARIO_STYLE[scenario].dash,
-      points: fentry.years.map((y, i) => ({
-        year: y,
-        value: fentry.pop[i],
-        major: false,
-        ...(fentry.q10 && fentry.q90 ? { lo: fentry.q10[i], hi: fentry.q90[i] } : {}),
-      })),
+      points: projectedPoints,
     });
   }
 
-  const density = now && t.area ? now.value / t.area : null;
   const centerCities = (t.center ?? []).map((cid) => data.territories[cid]).filter(Boolean);
 
   return (
@@ -143,25 +139,43 @@ export default function TerritoryCard({ data, forecast, scenario = 'base', jumpo
       <h2 className="terr-title">{t.ru}</h2>
       <div className="terr-sub">
         {tl(LEVEL_LABEL[t.level])}{t.be !== t.ru ? ` · ${tl('бел.')} ${t.be}` : ''}
-        {t.area ? ` · ${formatNumber(t.area)} км²` : ''}
+        {t.area ? ` · ${t.area.toLocaleString('ru-RU')} км²` : ''}
       </div>
 
       <div>
         {t.flags.map((f) => FLAG_LABEL[f] && <span className="badge" key={f}>{tl(FLAG_LABEL[f])}</span>)}
       </div>
 
-      {forecast && year > FORECAST_START && fentry && (
+      {forecast && projection && (
         <div className="stat-row" style={{ marginTop: 8 }}>
           <div className="stat-tile forecast-tile">
-            <div className="st-label">{tl('Прогноз на')} {year} · «{tl(SCENARIO_LABEL[scenario])}»</div>
-            <div className="st-value">{formatCompact(forecastAt(forecast, t.id, scenario, year, 'pop', jumpoff) ?? 0)}</div>
+            <div className="st-label">
+              {tl('Прогноз на')} {year}{without ? tl(', без центра') : ''} · «{tl(SCENARIO_LABEL[scenario])}»
+            </div>
+            <div className="st-value">
+              {projection.population == null ? tl('прогноза нет') : formatNumber(projection.population)}
+            </div>
+            {projectedChange != null && (
+              <div className={`st-delta ${projectedChange >= 0 ? 'up' : 'down'}`}>
+                {projectedChange > 0 ? '+' : ''}{formatPct(projectedChange)} {tl('к')} {baseYear}
+              </div>
+            )}
+            {projection.density != null && (
+              <div className="st-delta">
+                {projection.density.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} {tl('чел./км²')}
+              </div>
+            )}
             <div className="st-delta">
-              {fentry.q10 && fentry.q90
-                ? `${tl('80% интервал:')} ${formatCompact(forecastAt(forecast, t.id, scenario, year, 'q10', jumpoff) ?? 0)} – ${formatCompact(forecastAt(forecast, t.id, scenario, year, 'q90', jumpoff) ?? 0)}`
-                : ''}
-              {fentry.q05 && fentry.q95
-                ? ` · ${tl('90%:')} ${formatCompact(forecastAt(forecast, t.id, scenario, year, 'q05', jumpoff) ?? 0)} – ${formatCompact(forecastAt(forecast, t.id, scenario, year, 'q95', jumpoff) ?? 0)}`
-                : ''} · {tl('прогноз')} {forecast.version}{jumpoff === 'adjusted' ? (useAdj ? ` · ${tl('ряд скорр.')}` : ` · ${tl('ряд офиц.')}`) : ''}
+              {!without && projection.population != null && ([
+                ['q10', 'q90', '80% интервал:'], ['q05', 'q95', '90%:'],
+              ] as const).map(([lo, hi, label]) => {
+                const lower = forecastAt(forecast, t.id, scenario, year, lo, jumpoff);
+                const upper = forecastAt(forecast, t.id, scenario, year, hi, jumpoff);
+                return lower != null && upper != null
+                  ? <span key={lo}>{tl(label)} {formatCompact(lower)} – {formatCompact(upper)} · </span>
+                  : null;
+              })}
+              {tl('прогноз')} {forecast.version}{jumpoff === 'adjusted' ? ` · ${tl(useAdj ? 'ряд скорр.' : 'ряд офиц.')}` : ''}
             </div>
           </div>
         </div>
@@ -188,8 +202,8 @@ export default function TerritoryCard({ data, forecast, scenario = 'base', jumpo
 
       <div className="stat-row" style={{ marginTop: 8 }}>
         <div className="stat-tile">
-          <div className="st-label">{tl('Население,')} {Math.min(year, FORECAST_START)}{t.level === 'raion' && raionMode === 'noCenter' ? tl(', без центра') : ''}</div>
-          <div className="st-value">{now ? formatCompact(now.value) : '—'}</div>
+          <div className="st-label">{tl('Население,')} {histYear}{without ? tl(', без центра') : ''}</div>
+          <div className="st-value">{now ? formatNumber(now.value) : '—'}</div>
           {change != null && abs != null && (
             <div className={`st-delta ${change >= 0 ? 'up' : 'down'}`}>
               {change >= 0 ? '+' : ''}{formatPct(change)} ({abs >= 0 ? '+' : '−'}{formatCompact(Math.abs(abs))}) {tl('к')} {baseYear}
@@ -202,22 +216,23 @@ export default function TerritoryCard({ data, forecast, scenario = 'base', jumpo
               {breakdown.centers.length > 1
                 ? `${tl('В центрах')} (${breakdown.centers.map((c) => c.ru).join(', ')})`
                 : `${tl('В центре')} (${breakdown.centers[0].ru})`}
+              {projection && ` · ${histYear}`}
             </div>
-            <div className="st-value">{formatCompact(breakdown.centersPop)}</div>
+            <div className="st-value">{formatNumber(breakdown.centersPop)}</div>
             <div className="st-delta">{formatPct(breakdown.centersShare)} {tl('населения района')}</div>
           </div>
         )}
         {t.level !== 'raion' && t.level !== 'city' && density != null && (
           <div className="stat-tile">
-            <div className="st-label">{tl('Плотность')}</div>
+            <div className="st-label">{tl('Плотность')}{projection && ` · ${histYear}`}</div>
             <div className="st-value">{density.toLocaleString('ru-RU', { maximumFractionDigits: 1 })}</div>
             <div className="st-delta">{tl('чел./км²')}</div>
           </div>
         )}
-        {t.level === 'city' && cityDensity(t, year) != null && (
+        {t.level === 'city' && density != null && (
           <div className="stat-tile">
-            <div className="st-label">{tl('Плотность города')}</div>
-            <div className="st-value">{cityDensity(t, year)!.toLocaleString('ru-RU', { maximumFractionDigits: 0 })}</div>
+            <div className="st-label">{tl('Плотность города')}{projection && ` · ${histYear}`}</div>
+            <div className="st-value">{density.toLocaleString('ru-RU', { maximumFractionDigits: 0 })}</div>
             <div className="st-delta">{tl('чел./км²')} ({t.area} {tl('км²')}, Wikidata)</div>
           </div>
         )}
@@ -232,7 +247,7 @@ export default function TerritoryCard({ data, forecast, scenario = 'base', jumpo
       {breakdown && (
         <div className="stat-row">
           <div className="stat-tile">
-            <div className="st-label">{tl('Плотность: весь район')}</div>
+            <div className="st-label">{tl('Плотность: весь район')}{projection && ` · ${histYear}`}</div>
             <div className="st-value">
               {breakdown.densityWhole != null ? breakdown.densityWhole.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) : '—'}
             </div>
@@ -240,14 +255,14 @@ export default function TerritoryCard({ data, forecast, scenario = 'base', jumpo
           </div>
           {breakdown.densityCenters != null && (
             <div className="stat-tile">
-              <div className="st-label">{tl('В городских центрах')}</div>
+              <div className="st-label">{tl('В городских центрах')}{projection && ` · ${histYear}`}</div>
               <div className="st-value">{breakdown.densityCenters.toLocaleString('ru-RU', { maximumFractionDigits: 0 })}</div>
               <div className="st-delta">{tl('чел./км²')} ({tl('площадь —')} Wikidata)</div>
             </div>
           )}
           {breakdown.densityNoCenter != null && (
             <div className="stat-tile">
-              <div className="st-label">{tl('Без городских центров')}</div>
+              <div className="st-label">{tl('Без городских центров')}{projection && ` · ${histYear}`}</div>
               <div className="st-value">{breakdown.densityNoCenter.toLocaleString('ru-RU', { maximumFractionDigits: 1 })}</div>
               <div className="st-delta">{tl('чел./км²')} {tl('— сельская часть и малые НП')}</div>
             </div>
@@ -307,8 +322,8 @@ export default function TerritoryCard({ data, forecast, scenario = 'base', jumpo
 
       <div className="chart-block">
         <div className="chart-title">
-          {tl('Динамика населения, 1897–')}{forecast && fentry
-            ? `2075 (${tl('с прогнозом')}${fentry.q10 ? tl(', полоса — 80% интервал') : ''})`
+          {tl('Динамика населения, 1897–')}{projectedPoints.length
+            ? `${projectedPoints.at(-1)!.year} (${tl('с прогнозом')}${projectedPoints[0].lo != null ? tl(', полоса — 80% интервал') : ''})`
             : '2026'}
         </div>
         <LineChart
@@ -317,7 +332,7 @@ export default function TerritoryCard({ data, forecast, scenario = 'base', jumpo
           yFormat={(v) => formatCompact(v)}
           yTooltip={(v) => formatNumber(v) + ' ' + tl('чел.')}
           domain={[Math.min(...chart.flatMap((s) => s.points.map((p) => p.year))),
-                   forecast && fentry ? 2075 : 2026]}
+                   projectedPoints.at(-1)?.year ?? FORECAST_START]}
         />
       </div>
 

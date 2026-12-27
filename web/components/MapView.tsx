@@ -18,10 +18,11 @@ if (typeof window !== 'undefined') {
     else caf(id);
   };
 }
-import type { DataFile, Metric, MapLevel, RaionMode } from '@/lib/types';
+import type { DataFile, Metric, MapLevel, RaionMode, Territory } from '@/lib/types';
 import type { ForecastFile, ScenarioId, JumpoffId } from '@/lib/forecast';
-import { forecastAt, hasAdjusted, FORECAST_START, SCENARIO_LABEL, JUMPOFF_LABEL } from '@/lib/forecast';
-import { valueAt, nearestPoint, formatNumber, formatPct, formatCompact, DTYPE_LABEL } from '@/lib/series';
+import { forecastAt, hasAdjusted, FORECAST_START, SCENARIO_LABEL } from '@/lib/forecast';
+import { excludesCenters, relativeChange, territoryReading } from '@/lib/metrics';
+import { nearestPoint, formatNumber, formatPct, formatCompact, DTYPE_LABEL } from '@/lib/series';
 import { colorFor, legendStops, cityColor, cityRadius } from '@/lib/scales';
 import { useMedia } from '@/lib/useMedia';
 import { useT } from '@/lib/i18n';
@@ -73,7 +74,7 @@ const METRIC_TITLE: Record<Metric, string> = {
 };
 
 export default function MapView(props: Props) {
-  const { data, geo, forecast, scenario, jumpoff = 'official', year, metric, level, raionMode, baseYear, showBorder1921, showCities, selected, onSelect } = props;
+  const { data, geo, forecast, scenario, jumpoff = 'official', year, metric, level, raionMode, baseYear, showBorder1921, showCities, selected } = props;
   // с этапа 5 прогноз есть на всех уровнях (районы - CCR, города - доли);
   // фолбэк уровня больше не нужен
   const inForecast = forecast != null && year > FORECAST_START;
@@ -82,7 +83,7 @@ export default function MapView(props: Props) {
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [ready, setReady] = useState(false);
   const [dark, setDark] = useState(false);
-  const [tooltip, setTooltip] = useState<{ x: number; y: number; html: React.ReactNode } | null>(null);
+  const [tooltip, setTooltip] = useState<{ x: number; y: number; id: string } | null>(null);
   const stateRef = useRef(props);
   stateRef.current = props;
 
@@ -249,7 +250,7 @@ export default function MapView(props: Props) {
       map.getCanvas().style.cursor = feats.length ? 'pointer' : '';
       if (!feats.length) { setTooltip(null); return; }
       const id = feats[0].properties?.id as string;
-      setTooltip({ x: e.point.x, y: e.point.y, html: renderTooltip(id, stateRef.current) });
+      setTooltip({ x: e.point.x, y: e.point.y, id });
     });
     map.on('mouseout', () => setTooltip(null));
     // Тап показывает мини-тултип (название + значение + тип данных) и выбирает
@@ -259,7 +260,7 @@ export default function MapView(props: Props) {
       const feats = map.queryRenderedFeatures(e.point, { layers: hitLayers().filter((l) => map.getLayer(l)) });
       if (feats.length) {
         const id = feats[0].properties?.id as string;
-        setTooltip({ x: e.point.x, y: e.point.y, html: renderTooltip(id, stateRef.current) });
+        setTooltip({ x: e.point.x, y: e.point.y, id });
         stateRef.current.onSelect(id);
       } else {
         setTooltip(null);
@@ -299,134 +300,87 @@ export default function MapView(props: Props) {
       if (t.level === 'raion' || t.level === 'oblast') {
         const src = t.level === 'raion' ? 'adm2' : 'adm1';
         if (t.level === 'oblast' && effLevel !== 'oblast') continue;
-        const v = territoryMetric(t.id, stateRef.current);
+        const v = metricValue(t);
         map.setFeatureState({ source: src, id: t.id }, {
           color: v == null ? noData : colorFor(metric, effLevel, v, raionMode === 'noCenter'),
         });
       } else if (t.level === 'city' && t.lon != null && citiesVisible) {
         // в прогнозной зоне размер/цвет города ведёт прогноз выбранного
         // сценария; города без прогноза (оборванные ряды) исчезают честно
-        const pop = comboPop(t.id, stateRef.current, year);
-        const v = territoryMetric(t.id, stateRef.current);
+        const pop = territoryReading(t, props, year).population;
         const overlay = effLevel !== 'city';
+        const change = !overlay && metric === 'change'
+          ? relativeChange(pop, territoryReading(t, props, baseYear).population)
+          : null;
         // размер и интенсивность цвета растут и убывают вместе с населением
         map.setFeatureState({ source: 'cities', id: t.id }, {
           r: cityRadius(pop, overlay),
           color: !overlay && metric === 'change'
-            ? (v == null ? '#9a9891' : colorFor('change', 'city', v))
+            ? (change == null ? '#9a9891' : colorFor('change', 'city', change))
             : cityColor(pop, maxCityPop, dark),
         });
       }
     }
     // Минск-город виден и на уровне районов (полигон в adm2)
     if (effLevel === 'raion') {
-      const v = territoryMetric('BY-HM', stateRef.current);
+      const v = metricValue(data.territories['BY-HM']);
       map.setFeatureState({ source: 'adm2', id: 'BY-HM' }, {
-        color: v == null ? noData : colorFor(metric, effLevel, v),
+        color: v == null ? noData : colorFor(metric, effLevel, v, raionMode === 'noCenter'),
       });
     }
 
     map.setFilter('selected-line', ['==', ['get', 'id'], effLevel === 'raion' && selected ? selected : '']);
     map.setFilter('selected-line-1', ['==', ['get', 'id'], effLevel === 'oblast' && selected ? selected : '']);
     map.triggerRepaint();
-  }, [ready, data, year, metric, level, effLevel, inForecast, scenario, forecast, raionMode, baseYear, showBorder1921, showCities, selected, dark, maxCityPop]);
+  }, [ready, data, year, metric, level, effLevel, inForecast, scenario, jumpoff, forecast, raionMode, baseYear, showBorder1921, showCities, selected, dark, maxCityPop]);
 
-  /** Численность с учётом прогноза: до 2026 - факт/оценка, после - прогноз
-   *  выбранного сценария (тип f). */
-  function comboPop(id: string, s: Props, yr: number): number | null {
-    const t = s.data.territories[id];
-    if (s.forecast && yr > FORECAST_START) {
-      const v = forecastAt(s.forecast, id, s.scenario, yr, 'pop', s.jumpoff);
-      if (v == null) return null;
-      // «без центра» в прогнозе: район минус прогнозы его городских центров
-      if (t?.level === 'raion' && s.raionMode === 'noCenter') {
-        let centers = 0;
-        for (const cid of t.center ?? []) {
-          const cv = forecastAt(s.forecast, cid, s.scenario, yr, 'pop', s.jumpoff);
-          if (cv == null) return null;
-          centers += cv;
-        }
-        return Math.max(v - centers, 0);
-      }
-      return v;
-    }
-    if (!t) return null;
-    const series = t.level === 'raion' && s.raionMode === 'noCenter' ? t.popNoCenter : t.pop;
-    return valueAt(series, yr)?.value ?? null;
+  function metricValue(t: Territory) {
+    const { population, density } = territoryReading(t, props, year);
+    if (metric === 'density') return density;
+    if (metric === 'pop') return population;
+    return relativeChange(population, territoryReading(t, props, baseYear).population);
   }
 
-  function territoryMetric(id: string, s: Props): number | null {
-    const t = s.data.territories[id];
+  // Храним только id и координаты. При смене года, режима или ряда даже
+  // открытая по тапу подсказка пересчитывается вместе с заливкой.
+  function renderTooltip(id: string) {
+    const t = data.territories[id];
     if (!t) return null;
-    const now = comboPop(id, s, s.year);
-    if (now == null) return null;
-    if (s.metric === 'pop') return now;
-    if (s.metric === 'density') {
-      if (!t.area) return null;
-      let area = t.area;
-      // «без центра»: вычитаем известные площади городских центров, чтобы
-      // плотность отражала сельскую часть, а не среднее с городом
-      if (t.level === 'raion' && s.raionMode === 'noCenter') {
-        for (const cid of t.center ?? []) {
-          const a = s.data.territories[cid]?.area;
-          if (a) area -= a;
-        }
-        area = Math.max(area, 1);
-      }
-      return now / area;
-    }
-    const base = comboPop(id, s, s.baseYear);
-    if (base == null || base === 0) return null;
-    return now / base - 1;
-  }
-
-  function renderTooltip(id: string, s: Props): React.ReactNode {
-    const t = s.data.territories[id];
-    if (!t) return null;
-    // прогнозная зона: значение, интервал и обязательная атрибуция
-    if (s.forecast && s.year > FORECAST_START) {
-      const v = forecastAt(s.forecast, id, s.scenario, s.year, 'pop', s.jumpoff);
-      if (v == null) return <div className="tt-name">{t.ru}: {tr('прогноза нет')}</div>;
-      const q10 = forecastAt(s.forecast, id, s.scenario, s.year, 'q10', s.jumpoff);
-      const q90 = forecastAt(s.forecast, id, s.scenario, s.year, 'q90', s.jumpoff);
-      const m = territoryMetric(id, s);
-      return (
-        <>
-          <div className="tt-name">{t.ru}</div>
-          <div className="tt-val">
-            <strong>{formatNumber(v)}</strong> {tr('чел.')}
-            {s.metric === 'density' && t.area ? <> · {(v / t.area).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} {tr('чел./км²')}</> : null}
-            {s.metric === 'change' && m != null ? <> · {m > 0 ? '+' : ''}{formatPct(m)} {tr('к')} {s.baseYear}</> : null}
-          </div>
-          {q10 != null && q90 != null && (
-            <div className="tt-src">{tr('80% интервал:')} {formatCompact(q10)} – {formatCompact(q90)}</div>
-          )}
-          <div className="tt-src">
-            {tr('прогноз')} {s.forecast.version}, {tr('сценарий')} «{tr(SCENARIO_LABEL[s.scenario])}»
-            {s.jumpoff === 'adjusted' ? (hasAdjusted(s.forecast, id) ? tr(', ряд скорректированный') : tr(', ряд официальный (поправка — до уровня областей)')) : ''}
-          </div>
-        </>
-      );
-    }
-    const series = t.level === 'raion' && s.raionMode === 'noCenter' ? t.popNoCenter : t.pop;
-    const res = valueAt(series, s.year);
-    const near = nearestPoint(series, s.year);
-    const m = territoryMetric(id, s);
+    const { population, density, historical, series } = territoryReading(t, props, year);
+    const change = metric === 'change'
+      ? relativeChange(population, territoryReading(t, props, baseYear).population)
+      : null;
+    const near = historical && nearestPoint(series, year);
+    // Квантили всего района нельзя приписывать населению без центра.
+    const showInterval = inForecast && !excludesCenters(t, raionMode);
+    const q10 = showInterval ? forecastAt(forecast, id, scenario, year, 'q10', jumpoff) : null;
+    const q90 = showInterval ? forecastAt(forecast, id, scenario, year, 'q90', jumpoff) : null;
     return (
       <>
         <div className="tt-name">{t.ru}</div>
-        {res ? (
-          <div className="tt-val">
-            <strong>{formatNumber(res.value)}</strong> {tr('чел.')}
-            {s.metric === 'density' && t.area ? <> · {(res.value / t.area).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} {tr('чел./км²')}</> : null}
-            {s.metric === 'change' && m != null ? <> · {m > 0 ? '+' : ''}{formatPct(m)} {tr('к')} {s.baseYear}</> : null}
-          </div>
-        ) : (
-          <div className="tt-val">{tr('нет данных на')} {s.year} {tr('год')}</div>
+        <div className="tt-val">
+          {population == null ? (
+            inForecast ? tr('прогноза нет') : <>{tr('нет данных на')} {year} {tr('год')}</>
+          ) : (
+            <>
+              <strong>{formatNumber(population)}</strong> {tr('чел.')}
+              {metric === 'density' && density != null && <> · {density.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} {tr('чел./км²')}</>}
+              {change != null && <> · {change > 0 ? '+' : ''}{formatPct(change)} {tr('к')} {baseYear}</>}
+            </>
+          )}
+        </div>
+        {q10 != null && q90 != null && (
+          <div className="tt-src">{tr('80% интервал:')} {formatCompact(q10)} – {formatCompact(q90)}</div>
         )}
-        {res && near && (
+        {inForecast && population != null && (
           <div className="tt-src">
-            {res.interpolated ? `${tr('интерполяция (ближайшая точка:')} ${near.year}, ${tr(DTYPE_LABEL[near.dtype])})` : tr(DTYPE_LABEL[near.dtype])}
+            {tr('прогноз')} {forecast.version}, {tr('сценарий')} «{tr(SCENARIO_LABEL[scenario])}»
+            {jumpoff === 'adjusted' ? (hasAdjusted(forecast, id) ? tr(', ряд скорректированный') : tr(', ряд официальный (поправка — до уровня областей)')) : ''}
+          </div>
+        )}
+        {historical && near && (
+          <div className="tt-src">
+            {historical.interpolated ? `${tr('интерполяция (ближайшая точка:')} ${near.year}, ${tr(DTYPE_LABEL[near.dtype])})` : tr(DTYPE_LABEL[near.dtype])}
           </div>
         )}
       </>
@@ -450,7 +404,7 @@ export default function MapView(props: Props) {
       >⌖ {tr('Вся страна')}</button>
       {tooltip && (
         <div className="map-tooltip" style={tooltipPos(tooltip, divRef.current)}>
-          {tooltip.html}
+          {renderTooltip(tooltip.id)}
         </div>
       )}
       {narrow && !legendOpen && (
@@ -493,27 +447,33 @@ export default function MapView(props: Props) {
         )}
       </div>
       )}
-      {effLevel === 'raion' && year < 1970 && (
-        <div className="map-notice">
-          {tr('Районный разрез — с 1970 года. Ранняя динамика видна по городам')}
-          {year >= 1959 ? tr(' и областям') : ''} {tr('(уровень «Области» — с 1959 г.).')}
-        </div>
-      )}
-      {inForecast && jumpoff === 'adjusted' && level !== 'oblast' && (
-        <div className="map-notice">
-          {tr('Скорректированный ряд построен для страны, областей и Минска: районы и города показаны по официальному ряду (поправка территориально обоснована только до уровня областей).')}
-        </div>
-      )}
-      {inForecast && level === 'raion' && (
-        <div className="map-notice">
-          {tr('Прогноз районов — Гамильтон–Перри (CCR 2009–2019), согласован с областным CCMPP; без доверительных интервалов — смотрите сценарии.')}
-        </div>
-      )}
-      {inForecast && level === 'city' && (
-        <div className="map-notice">
-          {tr('Прогноз городов — доля в районе (логистический тренд); Минск, облцентры и города областного подчинения — когортные модели. Города с рядами, оборванными до 2019 г., в прогнозе не показываются.')}
-        </div>
-      )}
+      <div className="map-notices" role="status">
+        {effLevel === 'raion' && year < 1970 && (
+          <div className="map-notice">
+            {tr('Районный разрез — с 1970 года. Ранняя динамика видна по городам')}
+            {year >= 1959 ? tr(' и областям') : ''} {tr('(уровень «Области» — с 1959 г.).')}
+          </div>
+        )}
+        {inForecast && jumpoff === 'adjusted' && level !== 'oblast' && (
+          <div className="map-notice">
+            {narrow
+              ? tr('Поправка действует только для страны, областей и Минска.')
+              : tr('Скорректированный ряд построен для страны, областей и Минска: районы и города показаны по официальному ряду (поправка территориально обоснована только до уровня областей).')}
+          </div>
+        )}
+        {inForecast && level === 'raion' && (
+          <div className="map-notice">
+            {narrow
+              ? tr('Прогноз районов без доверительных интервалов. Сравните сценарии.')
+              : tr('Прогноз районов — Гамильтон–Перри (CCR 2009–2019), согласован с областным CCMPP; без доверительных интервалов — смотрите сценарии.')}
+          </div>
+        )}
+        {inForecast && level === 'city' && (
+          <div className="map-notice">
+            {tr('Прогноз городов — доля в районе (логистический тренд); Минск, облцентры и города областного подчинения — когортные модели. Города с рядами, оборванными до 2019 г., в прогнозе не показываются.')}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 /** Предметные (поисковые) title/description и Dataset JSON-LD для страниц
  *  пакетов-артефактов (SEO-аудит, задачи 7 и 8). Ключ — роут-слаг /artifacts/<slug>. */
-import { datasetJsonLd } from '@/lib/seo';
+import { datasetJsonLd } from './seo';
+import { AGING_ARTIFACT, NIGHTLIGHTS_ARTIFACT } from './research';
 
 type Lang = 'ru' | 'be';
 
@@ -13,13 +14,13 @@ interface ArtifactSeo {
 
 export const ARTIFACT_SEO: Record<string, ArtifactSeo> = {
   zipf: { ru: 'Иерархия городов и закон Ципфа в Беларуси', be: 'Іерархія гарадоў і закон Цыпфа ў Беларусі', file: 'by-maps-zipf-v1.0.0.zip', version: '1.0.0' },
-  aging: { ru: 'Старение районов Беларуси', be: 'Старэнне раёнаў Беларусі', file: 'by-maps-aging-v1.0.3.zip', version: '1.0.3' },
+  aging: { ru: 'Старение районов Беларуси', be: 'Старэнне раёнаў Беларусі', ...AGING_ARTIFACT },
   wages: { ru: 'Зарплата и динамика населения районов Беларуси', be: 'Зарплата і дынаміка насельніцтва раёнаў Беларусі', file: 'by-maps-wages-v1.0.0.zip', version: '1.0.0' },
   access: { ru: 'Транспортная доступность и «тень Минска»', be: 'Транспартная даступнасць і «цень Мінска»', file: 'by-maps-access-v1.0.0.zip', version: '1.0.0' },
   migration: { ru: 'Внутренняя и внешняя миграция в Беларуси', be: 'Унутраная і знешняя міграцыя ў Беларусі', file: 'by-maps-migration-v1.0.0.zip', version: '1.0.0' },
   monotowns: { ru: 'Моногорода Беларуси и градообразующие предприятия', be: 'Монагарады Беларусі і горадаўтваральныя прадпрыемствы', file: 'by-maps-monotowns-v1.0.0.zip', version: '1.0.0' },
   chernobyl: { ru: 'Чернобыльский след в демографии районов Беларуси', be: 'Чарнобыльскі след у дэмаграфіі раёнаў Беларусі', file: 'by-maps-chernobyl-v1.0.0.zip', version: '1.0.0' },
-  nightlights: { ru: 'Беларусь из космоса: ночная светимость районов, 1992–2075', be: 'Беларусь з космасу: начная свяцільнасць раёнаў, 1992–2075', file: 'by-maps-nightlights-v2.1.2.zip', version: '2.1.2' },
+  nightlights: { ru: 'Беларусь из космоса: ночная светимость районов, 1992–2075', be: 'Беларусь з космасу: начная свяцільнасць раёнаў, 1992–2075', ...NIGHTLIGHTS_ARTIFACT },
   shocks: { ru: 'Демографические шоки XX века в Беларуси', be: 'Дэмаграфічныя шокі XX стагоддзя ў Беларусі', file: 'by-maps-shocks-v1.0.0.zip', version: '1.0.0' },
   ml: { ru: 'ML-challenger структурной модели районов Беларуси', be: 'ML-challenger структурнай мадэлі раёнаў Беларусі', file: 'by-maps-mlchallenger-v1.0.0.zip', version: '1.0.0' },
   pyramid: { ru: 'Возрастно-половая пирамида Беларуси 1959–2075', be: 'Узростава-палавая піраміда Беларусі 1959–2075', file: 'by-maps-pyramid-v1.0.0.zip', version: '1.0.0' },

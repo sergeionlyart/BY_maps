@@ -12,6 +12,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { NIGHTLIGHTS_ARTIFACT } from '@/lib/research';
 import MethodDrawer from '../MethodDrawer';
 import Stage, { type Layer } from './Stage';
 import Timeline from './Timeline';
@@ -236,7 +237,7 @@ export default function NightlightsV3View() {
             onClick={() => { setMode('analysis'); setPlaying(false); }}>{t('Анализ')}</button>
         </div>
         <MethodDrawer slug="nightlights" />
-        <a className="btn" href="/artifacts/by-maps-nightlights-v2.1.2.zip" download>
+        <a className="btn" href={`/artifacts/${NIGHTLIGHTS_ARTIFACT.file}`} download>
           ⬇ {t('Пакет (ZIP)')}
         </a>
       </div>

@@ -2,7 +2,6 @@
 import json
 import shutil
 import zipfile
-from pathlib import Path
 
 import pytest
 
@@ -70,15 +69,19 @@ def test_method_blocks_exist_for_published_slugs():
     assert (methods / "map.md").is_file()
 
 
-def test_zip_matches_staged_content(staged):
-    """Опубликованный zip соответствует текущим исходникам пакета."""
-    zip_path = ARTIFACTS_OUT / "by-maps-zipf-v1.0.0.zip"
-    with zipfile.ZipFile(zip_path) as zf:
-        zipped = {n.split("/", 1)[1]: zf.read(n) for n in zf.namelist()}
-    for p in staged.rglob("*"):
-        if p.is_file():
-            rel = p.relative_to(staged).as_posix()
-            assert rel in zipped, f"{rel} нет в опубликованном zip"
-            assert zipped[rel] == p.read_bytes(), (
-                f"{rel} расходится с опубликованным zip: пересоберите пакет "
-                f"(python -m etl.artifacts.build zipf) или поднимите версию")
+@pytest.mark.parametrize("slug", all_slugs())
+def test_zip_matches_staged_content(slug, tmp_path):
+    """Проверяем входы каждого выпуска до сжатия, чтобы назвать расходящийся файл."""
+    spec = load_spec(slug)
+    stage(slug, spec, tmp_path)
+    name = f"by-maps-{slug}-v{spec['version']}"
+    files = {f"{name}/{p.relative_to(tmp_path).as_posix()}": p
+             for p in tmp_path.rglob("*") if p.is_file()}
+    with zipfile.ZipFile(ARTIFACTS_OUT / f"{name}.zip") as zf:
+        assert sorted(zf.namelist()) == sorted(files)
+        # Сначала проверяем входные файлы. Манифест и суммы меняются вслед за ними.
+        generated = {f"{name}/manifest.json", f"{name}/checks/checksums.sha256"}
+        for path in sorted(files, key=lambda x: (x in generated, x)):
+            if zf.read(path) != files[path].read_bytes():
+                pytest.fail(f"{path} расходится с опубликованным ZIP. "
+                            "Проверьте входы выпуска в artifact.yaml.")

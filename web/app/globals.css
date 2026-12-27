@@ -223,23 +223,30 @@ select {
 .map-legend .lg-cities { flex-wrap: wrap; margin-top: 5px; }
 .map-legend .lg-city-sample { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; }
 
-.map-notice {
+.map-notices {
   position: absolute;
   top: 10px;
   left: 50%;
   transform: translateX(-50%);
+  display: grid;
+  gap: 4px;
+  width: min(52%, 540px);
+  z-index: 4;
+  pointer-events: none;
+}
+.map-notice {
   background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 5px 12px;
   font-size: 12px;
   color: var(--ink-2);
-  z-index: 4;
-  max-width: 82%;
   text-align: center;
   opacity: 0.95;
 }
 @media (max-width: 980px) {
+  /* Оставляем свободными обе кнопки масштаба справа. */
+  .map-notices { top: 48px; left: 10px; right: 50px; width: auto; transform: none; }
   .map-legend { max-width: 150px; font-size: 10px; padding: 6px 8px; opacity: 0.93; }
   .map-legend .lg-title { font-size: 11px; }
   .map-legend .lg-swatch { width: 11px; height: 9px; }
@@ -420,6 +427,7 @@ select {
 .chart-block { margin-top: 6px; }
 .chart-title { font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin: 8px 0 2px; }
 .chart-svg-wrap { position: relative; }
+.mapapp .side .chart-svg-wrap svg { overflow: visible; }
 .chart-tooltip {
   position: absolute;
   pointer-events: none;

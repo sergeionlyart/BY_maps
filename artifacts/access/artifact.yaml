@@ -17,7 +17,7 @@ files:
   - { path: PROVENANCE.md, role: docs }
   - { path: CITATION.cff, role: docs }
   - { path: LICENSE.md, role: docs }
-  - { path: sources/registry.csv, from: data/raw/osm/registry.csv, role: docs }
+  - { path: sources/registry.csv, from: artifacts/access/inputs/v1.0.0/registry.csv, role: docs }
   - { path: sources/registry_border.csv, from: data/raw/border/registry.csv, role: docs }
   - { path: sources/border_README.md, from: data/raw/border/README.md, role: docs }
   # сырьё: дорожный граф из OSM (версия PBF и md5 - в registry.csv)
