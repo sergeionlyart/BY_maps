@@ -1,10 +1,16 @@
 'use client';
 
+import ArtifactDownload from './ArtifactDownload';
 import Link from 'next/link';
 import { RESEARCH } from '@/lib/research';
+import { releaseFor, releasesForPage } from '@/lib/releases';
 import Markdown from '@/components/Markdown';
 import AuthorCard from '@/components/AuthorCard';
 import { useT, useLang } from '@/lib/i18n';
+
+const forecast = releaseFor('forecast');
+const pyramid = releaseFor('pyramid');
+const example = releaseFor('zipf');
 
 const PROMPTS = [
   {
@@ -48,17 +54,26 @@ export default function ArtifactsIndexBody({ introBody }: { introBody: string })
       </p>
       <div className="cards">
         <div className="card">
-          <div className="card-code">{t('Прогноз')} · v2026.4 · пакет v1.3.1</div>
+          <div className="card-code">{t('Прогноз')} · v2026.4 · {t('пакет')} v{forecast.version}</div>
           <div className="card-title">{t('Прогноз населения 2026–2075 (уровни 0–3; ряды official/adjusted; вероятностный веер)')}</div>
           <p>{t('CCMPP + Гамильтон–Перри + доли городов, 3 сценария; вероятностный веер — сеяный Монте-Карло СКР/ОПЖ, калиброванный по 80% PI WPP (уровни 0–1); ряд adjusted — поправка на незарегистрированную эмиграцию 2020–2026 (WP-F3); три бэктеста с гейтами.')}</p>
           <div className="card-foot">
-            <a href="/artifacts/by-maps-forecast-v1.3.1.zip" download>
-              ⬇ by-maps-forecast-v1.3.1.zip (2051 КБ)
-            </a>
+            <ArtifactDownload release={forecast} />
             {' · '}
             <Link href={p('/artifacts/forecast')}>{t('версии и состав')}</Link>
             {' · '}
             <Link href={p('/map')}>{t('живая версия (слайдер за 2026)')}</Link>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-code">INF-11 · v{pyramid.version}</div>
+          <div className="card-title">{t('Возрастно-половая пирамида,')} 1959–2075</div>
+          <div className="card-foot">
+            <ArtifactDownload release={pyramid} />
+            {' · '}
+            <Link href={p('/artifacts/pyramid')}>{t('версии и состав')}</Link>
+            {' · '}
+            <Link href={p('/pyramid')}>{t('живая версия')}</Link>
           </div>
         </div>
         {published.map((r) => (
@@ -66,10 +81,11 @@ export default function ArtifactsIndexBody({ introBody }: { introBody: string })
             <div className="card-code">{r.code} · v{r.artifact!.version}</div>
             <div className="card-title">{t(r.title)}</div>
             <div className="card-foot">
-              <a href={`/artifacts/${r.artifact!.file}`} download>
-                ⬇ {r.artifact!.file} ({r.artifact!.sizeKb} КБ)
-              </a>
-              {' · '}
+              {releasesForPage(r.slug).map((release) => (
+                <span key={release.file}>
+                  <ArtifactDownload release={release} />{' · '}
+                </span>
+              ))}
               <Link href={p(`/artifacts/${r.slug}`)}>{t('версии и состав')}</Link>
               {' · '}
               <Link href={p(`/research/${r.slug}`)}>{t('живая версия')}</Link>
@@ -83,8 +99,8 @@ export default function ArtifactsIndexBody({ introBody }: { introBody: string })
         {t('Проверено в чистом окружении (Ubuntu 22, Python 3.10, Node 20). Сценарий A не требует репозитория вообще — достаточно скачанного пакета.')}
       </p>
       <h3>{t('A. Проверить одно исследование без репозитория (15–30 минут)')}</h3>
-      <pre><code>{`sha256sum by-maps-zipf-v1.0.0.zip     # 1. целостность (сверить с catalog.json)
-unzip by-maps-zipf-v1.0.0.zip -d zipf && cd zipf
+      <pre><code>{`sha256sum ${example.file}     # 1. целостность (сверить с catalog.json)
+unzip ${example.file} && cd ${example.directory}
 cat README.md LIMITATIONS.md          # 2. что утверждается и чего НЕ утверждается
 sha256sum -c checks/checksums.sha256  # 3. целостность каждого файла пакета
 bash code/run.sh                      # 4. полный расчёт от сырых данных до финальных

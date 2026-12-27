@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import catalog from '../public/artifacts/catalog.json';
-import { artifactDataset } from './artifactsSeo';
+import { artifactDataset, ARTIFACT_SEO } from './artifactsSeo';
 import { RESEARCH } from './research';
+import { releaseFor } from './releases';
 
 describe('реестр исследований', () => {
   it('слаги уникальны; коды — INF-01..09 + ML + INF-12 + INF-13 + INF-15 + INF-20', () => {
@@ -30,18 +31,39 @@ describe('реестр исследований', () => {
     }
   });
 
-  it('пакеты исследований и Dataset совпадают с текущими ZIP в каталоге', () => {
-    for (const r of RESEARCH.filter((x) => x.status === 'published')) {
-      const current = catalog.packages.find((p) => p.file === r.artifact!.file);
-      expect(current, r.slug).toBeDefined();
-      expect(r.artifact!.version, r.slug).toBe(current!.version);
-      for (const lang of ['ru', 'be'] as const) {
-        const path = `${lang === 'be' ? '/be' : ''}/artifacts/${r.slug}`;
-        expect(artifactDataset(r.slug, lang, path), path).toMatchObject({
-          version: current!.version,
-          distribution: [{ contentUrl: current!.url }],
+  it('каталог связывает все 17 выпусков с 16 страницами Dataset на обоих языках', () => {
+    const pages = [...RESEARCH.map(r => r.slug), 'forecast', 'pyramid'];
+    expect(Object.keys(ARTIFACT_SEO).sort()).toEqual([...pages].sort());
+    expect(catalog.packages).toHaveLength(17);
+    for (const lang of ['ru', 'be'] as const) {
+      const urls: string[] = [];
+      for (const slug of pages) {
+        const path = `${lang === 'be' ? '/be' : ''}/artifacts/${slug}`;
+        const pkg = slug === 'ml' ? 'mlchallenger' : slug;
+        const slugs = slug === 'nightlights' ? [pkg, 'nightlights-divergence'] : [pkg];
+        const expected = slugs.map(key => catalog.packages.find(p => p.file.startsWith(`by-maps-${key}-v`))!);
+        const dataset = artifactDataset(slug, lang, path);
+        expect(dataset, path).toMatchObject({
+          inLanguage: lang,
+          version: expected[0].version,
+          distribution: expected.map(p => ({ contentUrl: p.url, version: p.version })),
+        });
+        urls.push(...dataset.distribution.map(d => d.contentUrl));
+        const entry = RESEARCH.find(r => r.slug === slug);
+        if (entry) expect(entry.artifact).toEqual(releaseFor(slug));
+        expect(releaseFor(slug), slug).toMatchObject({
+          version: expected[0].version,
+          file: expected[0].file,
+          href: new URL(expected[0].url).pathname,
+          sizeKb: Math.round(expected[0].size_bytes / 1024),
         });
       }
+      expect(urls.sort()).toEqual(catalog.packages.map(p => p.url).sort());
     }
+  });
+
+  it('запрещает отсутствующий выпуск и поддерживает оба имени ML', () => {
+    expect(releaseFor('ml')).toEqual(releaseFor('mlchallenger'));
+    expect(() => releaseFor('unknown')).toThrow('unknown');
   });
 });

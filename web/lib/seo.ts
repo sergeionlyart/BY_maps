@@ -138,17 +138,14 @@ export function datasetJsonLd(opts: {
   path: string;
   lang: Lang;
   version?: string;
-  downloadFile?: string;
+  downloads: { url: string; version: string }[];
 }) {
-  const distribution = opts.downloadFile
-    ? [
-        {
-          '@type': 'DataDownload',
-          encodingFormat: 'application/zip',
-          contentUrl: `${SITE_URL}/artifacts/${opts.downloadFile}`,
-        },
-      ]
-    : undefined;
+  const distribution = opts.downloads.map(({ url, version }) => ({
+    '@type': 'DataDownload',
+    encodingFormat: 'application/zip',
+    contentUrl: url,
+    version,
+  }));
   return {
     '@context': 'https://schema.org',
     '@type': 'Dataset',
@@ -161,6 +158,6 @@ export function datasetJsonLd(opts: {
     isAccessibleForFree: true,
     creator: { '@type': 'Person', name: AUTHOR_NAME, url: AUTHOR_URL },
     publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
-    ...(distribution ? { distribution } : {}),
+    distribution,
   };
 }

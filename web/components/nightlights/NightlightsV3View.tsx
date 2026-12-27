@@ -12,13 +12,13 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { NIGHTLIGHTS_ARTIFACT } from '@/lib/research';
 import MethodDrawer from '../MethodDrawer';
 import Stage, { type Layer } from './Stage';
 import Timeline from './Timeline';
 import EventCard from './EventCard';
 import LongSpark from './LongSpark';
 import { useT, useLang } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
 import CasesBlock from './CasesBlock';
 import { useNlData, stopsOf, frameAsset, deltaAsset, sourceTypeOf,
   fmtPct, type DeltaMode, type NlEvent,
@@ -44,6 +44,7 @@ function useReducedMotion(): boolean {
 }
 
 export default function NightlightsV3View() {
+  const current = releaseFor('nightlights');
   const t = useT();
   const lang = useLang();
   const data = useNlData(lang);
@@ -237,8 +238,8 @@ export default function NightlightsV3View() {
             onClick={() => { setMode('analysis'); setPlaying(false); }}>{t('Анализ')}</button>
         </div>
         <MethodDrawer slug="nightlights" />
-        <a className="btn" href={`/artifacts/${NIGHTLIGHTS_ARTIFACT.file}`} download>
-          ⬇ {t('Пакет (ZIP)')}
+        <a className="btn" href={current.href} download>
+          ⬇ {t('Пакет (ZIP)')} · {current.sizeLabel}
         </a>
       </div>
 

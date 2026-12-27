@@ -1,7 +1,11 @@
 'use client';
 
+import ArtifactDownload from './ArtifactDownload';
 import Link from 'next/link';
 import { useT, useLang } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
+
+const current = releaseFor('migration');
 
 export default function MigrationArtifactBody() {
   const t = useT();
@@ -19,19 +23,17 @@ export default function MigrationArtifactBody() {
 
       <h2>{t('Версии')}</h2>
       <div className="card">
-        <div className="card-code">v1.0.0 · 2026-07-12 · {t('git-тег')} artifact-migration-v1.0.0</div>
+        <div className="card-code">v{current.version} · 2026-07-12 · {t('git-тег')} artifact-migration-v{current.version}</div>
         <p>
           {t('Первый релиз. Контраст официального (+13,9 тыс. в 2019) и зеркального рядов (сток ВНЖ ЕС 133,9 → 386,8 тыс. за 2019–2024; интервал неучтённого оттока 178–416 тыс.); лестница: село −65% с 1959, Минск ×3,9, единственный нетто-магнит матрицы. 17 контрольных метрик.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-migration-v1.0.0.zip" download>
-            ⬇ by-maps-migration-v1.0.0.zip (2,4 МБ)
-          </a>
+          <ArtifactDownload release={current} />
         </div>
       </div>
 
       <h2>{t('Состав')}</h2>
-      <pre><code>{`by-maps-migration-v1.0.0/
+      <pre><code>{`${current.directory}/
 ├── README.md · AGENT.md · LIMITATIONS.md · PROVENANCE.md · CHANGELOG.md
 ├── manifest.json                    машиночитаемое описание (sha256, допуски)
 ├── sources/registry.csv             реестр 53 файлов сырья с sha256 и датами
@@ -47,7 +49,7 @@ export default function MigrationArtifactBody() {
 └── checks/                          инварианты, ожидаемые результаты, chksums`}</code></pre>
 
       <h2>{t('Быстрая проверка')}</h2>
-      <pre><code>{`unzip by-maps-migration-v1.0.0.zip && cd by-maps-migration-v1.0.0
+      <pre><code>{`unzip ${current.file} && cd ${current.directory}
 bash code/run.sh          # только стандартная библиотека Python >= 3.10
 # == 1/3 Лестница, сальдо, матрица, внешняя волна ==
 # == 2/3 Инварианты ==

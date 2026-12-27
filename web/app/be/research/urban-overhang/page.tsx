@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import UrbanOverhangView from '@/components/urban/UrbanOverhangView';
 import ResearchShell from '@/components/ResearchShell';
+import { releaseFor } from '@/lib/releases';
 import { authors, altFor } from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -12,10 +13,11 @@ export const metadata: Metadata = {
 };
 
 export default function UrbanOverhangPageBe() {
+  const current = releaseFor('urban-overhang');
   return (
     <ResearchShell
       code="INF-12"
-      version="v1.0.0"
+      version={`пакет v${current.version}`}
       title="Цена пустеющей карты: материальный навес городов, 1975–2020"
       lead="Когда город теряет жителей, его дома, улицы и сети никуда не исчезают. Мы совместили спутниковый ряд накопленной застройки (GHSL, 10 эпох с 1975 по 2020 год) с рядами населения 94 городов, ночными огнями и современным срезом OpenStreetMap — чтобы измерить «материальный навес»: сколько физического города приходится на одного оставшегося жителя, где активность стягивается из ядра на край и где этот разрыв не возник. «Цена» здесь — метафора удельной нагрузки, а не денежная величина: бюджетных расходов это исследование не измеряет."
     >

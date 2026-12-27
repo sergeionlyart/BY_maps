@@ -5,7 +5,7 @@
 светимости, резидуалов D = Δlog L − β·Δlog P, гейта releaseApproved и
 внешней проверки открытой статистикой описана в §9 методблока
 [nightlights](/methodology) и в пакете
-[by-maps-nightlights-divergence-v1.0.0.zip](/artifacts/by-maps-nightlights-divergence-v1.0.0.zip)
+[«Расхождение свет/статистика» (ZIP)](/artifacts/nightlights?download=divergence)
 (README, LIMITATIONS, AGENT.md).
 
 Кратко: резидуал расхождения считается per-case в уровнях либо долях

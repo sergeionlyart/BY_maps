@@ -1,7 +1,11 @@
 'use client';
 
+import ArtifactDownload from './ArtifactDownload';
 import Link from 'next/link';
 import { useT, useLang } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
+
+const current = releaseFor('seam');
 
 export default function SeamArtifactBody() {
   const t = useT();
@@ -19,19 +23,17 @@ export default function SeamArtifactBody() {
 
       <h2>{t('Версии')}</h2>
       <div className="card">
-        <div className="card-code">v1.0.0 · 2026-10-04 · {t('git-тег')} artifact-seam-v1.0.0</div>
+        <div className="card-code">v{current.version} · 2026-10-04 · {t('git-тег')} artifact-seam-v{current.version}</div>
         <p>
           {t('Первый релиз. 16 исходов × 5 участков границы × до 9 спецификаций — 660 оценок; вердикты H1–H5 по правилам пререгистрации (H1–H3 не подтверждены, H4 подтверждена, H5 подтверждена описательно). Полный пересчёт — около 80 секунд без внешних библиотек; 34 контрольные метрики: оценки с допуском ±0,001, медианы H5 — ±0,01.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-seam-v1.0.0.zip" download>
-            ⬇ by-maps-seam-v1.0.0.zip
-          </a>
+          <ArtifactDownload release={current} />
         </div>
       </div>
 
       <h2>{t('Состав')}</h2>
-      <pre><code>{`by-maps-seam-v1.0.0/
+      <pre><code>{`${current.directory}/
 ├── README.md · AGENT.md · LIMITATIONS.md · PROVENANCE.md · CHANGELOG.md
 ├── PREREGISTRATION.md · CITATION.cff · LICENSE.md
 ├── manifest.json                    машиночитаемое описание (sha256, допуски)
@@ -50,7 +52,7 @@ export default function SeamArtifactBody() {
 └── checks/                          инварианты, ожидаемые результаты, chksums`}</code></pre>
 
       <h2>{t('Быстрая проверка')}</h2>
-      <pre><code>{`unzip by-maps-seam-v1.0.0.zip && cd by-maps-seam-v1.0.0
+      <pre><code>{`unzip ${current.file} && cd ${current.directory}
 bash code/run.sh          # только стандартная библиотека Python >= 3.10
 # == 1/3 Расчёт от sources/raw до data/final ==
 # == 2/3 Инварианты данных ==

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import catalog from '../public/artifacts/catalog.json';
 
 /**
  * Страница /research/pension (INF-13): загрузка без ошибок на RU/BE,
@@ -308,7 +309,15 @@ test('BE: слой «Просто» переведён, тот же перекл
   await expect(page.getByRole('button', { name: 'Проста' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('архив: скачивание не изменилось (кнопка ведёт на тот же ZIP)', async ({ page }) => {
-  await page.goto('/research/pension');
-  await expect(page.getByRole('link', { name: /Скачать данные и код/ })).toHaveAttribute('href', '/artifacts/by-maps-pension-v1.0.0.zip');
-});
+for (const locale of ['', '/be']) {
+  test(`${locale}/research/pension предлагает текущий ZIP из каталога`, async ({ page }) => {
+    const current = catalog.packages.find((p) => p.file.startsWith('by-maps-pension-v'))!;
+    await page.goto(`${locale}/research/pension`);
+    await expect(page.locator('.page-breadcrumb')).toContainText(`пакет v${current.version}`);
+    const name = locale ? /Спампаваць даныя і код/ : /Скачать данные и код/;
+    const link = page.getByRole('link', { name });
+    await expect(link).toHaveAttribute('href', `/artifacts/${current.file}`);
+    await expect(link).toHaveAttribute('download');
+    await expect(link).toContainText(/\d+(?:,\d+)?\s+[КМ]Б/);
+  });
+}

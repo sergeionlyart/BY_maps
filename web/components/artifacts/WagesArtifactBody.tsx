@@ -1,7 +1,11 @@
 'use client';
 
+import ArtifactDownload from './ArtifactDownload';
 import Link from 'next/link';
 import { useT, useLang } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
+
+const current = releaseFor('wages');
 
 export default function WagesArtifactBody() {
   const t = useT();
@@ -19,19 +23,17 @@ export default function WagesArtifactBody() {
 
       <h2>{t('Версии')}</h2>
       <div className="card">
-        <div className="card-code">v1.0.0 · 2026-07-11 · {t('git-тег')} artifact-wages-v1.0.0</div>
+        <div className="card-code">v{current.version} · 2026-07-11 · {t('git-тег')} artifact-wages-v{current.version}</div>
         <p>
           {t('Первый релиз. Эластичность +5,2 п.п. на +10% дифференциала (t = 9,6; без пригородов Минска +2,7; переписное окно +5,5); знак во всех спецификациях, робастная (HC1) значимость p ≤ 0,05. 11 контрольных метрик.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-wages-v1.0.0.zip" download>
-            ⬇ by-maps-wages-v1.0.0.zip (136 КБ)
-          </a>
+          <ArtifactDownload release={current} />
         </div>
       </div>
 
       <h2>{t('Состав')}</h2>
-      <pre><code>{`by-maps-wages-v1.0.0/
+      <pre><code>{`${current.directory}/
 ├── README.md · AGENT.md · LIMITATIONS.md · PROVENANCE.md · CHANGELOG.md
 ├── manifest.json                    машиночитаемое описание (sha256, допуски)
 ├── sources/registry.csv             реестр с протоколом API (id, тела запросов)
@@ -45,7 +47,7 @@ export default function WagesArtifactBody() {
 └── checks/                          инварианты, ожидаемые результаты, chksums`}</code></pre>
 
       <h2>{t('Быстрая проверка')}</h2>
-      <pre><code>{`unzip by-maps-wages-v1.0.0.zip && cd by-maps-wages-v1.0.0
+      <pre><code>{`unzip ${current.file} && cd ${current.directory}
 bash code/run.sh          # только стандартная библиотека Python >= 3.10
 # == 1/3 Расчёт дифференциалов, классификации и регрессий ==
 # == 2/3 Инварианты ==

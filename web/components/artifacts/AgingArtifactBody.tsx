@@ -1,8 +1,11 @@
 'use client';
 
+import ArtifactDownload from './ArtifactDownload';
 import Link from 'next/link';
-import { AGING_ARTIFACT as current } from '@/lib/research';
 import { useT, useLang } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
+
+const current = releaseFor('aging');
 
 export default function AgingArtifactBody() {
   const t = useT();
@@ -25,9 +28,7 @@ export default function AgingArtifactBody() {
           {t('Исправлен баг бисекции ОПЖ в общем модуле lifetable (найден агентным аудитом вероятностного слоя прогноза): при раннем выходе цикла возвращалось непроверенное k. На контрфакт влияние минимально (изменился один незаданный в контроле показатель — naturalCagr Кормянского района −0,24 → −0,25); все заявленные метрики без изменений.')}
         </p>
         <div className="card-foot">
-          <a href={`/artifacts/${current.file}`} download>
-            ⬇ {current.file} ({current.sizeKb} КБ)
-          </a>
+          <ArtifactDownload release={current} />
         </div>
       </div>
       <div className="card">
@@ -36,9 +37,7 @@ export default function AgingArtifactBody() {
           {t('Версионно-независимая метка контрфакта; синхронизация с движком v2026.3. Метрики без изменений.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-aging-v1.0.2.zip" download>
-            ⬇ by-maps-aging-v1.0.2.zip (710 КБ)
-          </a>
+          <ArtifactDownload release={releaseFor('aging', '1.0.2')} />
         </div>
       </div>
       <div className="card">
@@ -47,9 +46,7 @@ export default function AgingArtifactBody() {
           {t('Синхронизация с прогнозом v2026.2 (этап 5): обновлён вендоренный движок; все контрольные метрики без изменений.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-aging-v1.0.1.zip" download>
-            ⬇ by-maps-aging-v1.0.1.zip (710 КБ)
-          </a>
+          <ArtifactDownload release={releaseFor('aging', '1.0.1')} />
         </div>
       </div>
       <div className="card">
@@ -58,9 +55,7 @@ export default function AgingArtifactBody() {
           {t('Первый релиз. Пирамиды сходятся с официальными итогами переписей (допуск — поэлементное округление, ≤17 чел. на регион); контрфакт — движок CCMPP пакета forecast (бэктест −0,41%). 10 контрольных метрик.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-aging-v1.0.0.zip" download>
-            ⬇ by-maps-aging-v1.0.0.zip (710 КБ)
-          </a>
+          <ArtifactDownload release={releaseFor('aging', '1.0.0')} />
         </div>
       </div>
 

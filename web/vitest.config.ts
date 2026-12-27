@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['lib/**/*.test.ts', 'components/**/*.test.ts',
-      'app/**/*.test.ts'],
+      'app/**/*.test.ts', 'scripts/**/*.test.mjs'],
     exclude: ['e2e/**', 'node_modules/**'],
   },
 });

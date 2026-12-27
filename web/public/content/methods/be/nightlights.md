@@ -183,7 +183,7 @@ simVIIRS як сучасны сегмент адхілены — валатыл�
 лічбы публікуюцца толькі пры `releaseApproved=true` (кірунак
 пацверджаны пералікам). Пералік і занальная дэкампазіцыя па 119 зонах —
 пакет
-[by-maps-nightlights-divergence-v1.0.0.zip](/artifacts/by-maps-nightlights-divergence-v1.0.0.zip).
+[«Разыходжанне святло/статыстыка» (ZIP)](/be/artifacts/nightlights?download=divergence).
 
 **Дэманстрацыйны слой будучыні.** Пераключальнік «Узмацніць
 дэмаграфічную канцэнтрацыю» паказвае не навуковую шкалу радыянсу, а
@@ -218,4 +218,4 @@ consistent/inconsistent/context — пра ўзгодненасць шэрага
 
 ---
 
-*Версія даследавання: v2.1.1 · [Спампаваць правяральны пакет (ZIP)](/artifacts/by-maps-nightlights-v2.1.2.zip) · [Пра артэфакты](/artifacts)*
+*Версія даследавання: v2.1.1 · [Спампаваць правяральны пакет (ZIP)](/be/artifacts/nightlights?download) · [Пра артэфакты](/be/artifacts)*

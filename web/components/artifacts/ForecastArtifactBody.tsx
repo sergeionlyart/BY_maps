@@ -1,7 +1,11 @@
 'use client';
 
+import ArtifactDownload from './ArtifactDownload';
 import Link from 'next/link';
 import { useT, useLang } from '@/lib/i18n';
+import { releaseFor } from '@/lib/releases';
+
+const current = releaseFor('forecast');
 
 export default function ForecastArtifactBody() {
   const t = useT();
@@ -19,14 +23,12 @@ export default function ForecastArtifactBody() {
 
       <h2>{t('Версии')}</h2>
       <div className="card">
-        <div className="card-code">v1.3.1 · 2026-07-16 · {t('git-тег')} artifact-forecast-v1.3.1 · {t('прогноз')} v2026.4</div>
+        <div className="card-code">v{current.version} · 2026-07-16 · {t('git-тег')} artifact-forecast-v{current.version} · {t('прогноз')} v2026.4</div>
         <p>
           {t('Техническая пересборка: релиз INF-11 добавил в вендоренный etl/forecast/run.py экспорт возрастных структур CCMPP (для датасета пирамиды). Числовые результаты прогноза не изменились — все контрольные метрики и допуски идентичны v1.3.0.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-forecast-v1.3.1.zip" download>
-            ⬇ by-maps-forecast-v1.3.1.zip (2051 КБ)
-          </a>
+          <ArtifactDownload release={current} />
         </div>
       </div>
       <div className="card">
@@ -35,9 +37,7 @@ export default function ForecastArtifactBody() {
           {t('Вероятностный слой: пропорциональный перенос 80% PI WPP заменён симуляцией — 600 реализаций персистентных отклонений траекторий СКР и ОПЖ от медианы WPP через тот же CCMPP, эмпирические квантили q05…q95. Амплитуды калиброваны под 80% PI WPP на 2050 (6,7% против 7,1%) и 2075 (16,5% против 16,3%), т.е. на страновом уровне ширина ≈ WPP; новизна — декомпозиция и вероятностные утверждения по стране: P(убыль к 2050) = 100% (доля реализаций при детерминированной миграции), P(<6 млн к 2075) ≈ 50%. Области делят общий шок — их полосы занижают областную неопределённость. Медианы и сценарии идентичны v1.2.0. 30 метрик (+4 вероятностных).')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-forecast-v1.3.0.zip" download>
-            ⬇ by-maps-forecast-v1.3.0.zip (2051 КБ)
-          </a>
+          <ArtifactDownload release={releaseFor('forecast', '1.3.0')} />
         </div>
       </div>
       <div className="card">
@@ -46,9 +46,7 @@ export default function ForecastArtifactBody() {
           {t('WP-F3: второй стартовый ряд adjusted — официальный старт минус интервальная оценка незарегистрированного оттока 2020–2026 (178–416 тыс., центральная 270 тыс.; зеркальная статистика Eurostat/UDSC/Литвы/Грузии + опросные доли диаспоры). Гейт: интервал накрывает сток ВНЖ ЕС (253 тыс.) и ориентир МВД (350 тыс.). Official-ряды идентичны v1.1.0. 26 метрик.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-forecast-v1.2.0.zip" download>
-            ⬇ by-maps-forecast-v1.2.0.zip (2038 КБ)
-          </a>
+          <ArtifactDownload release={releaseFor('forecast', '1.2.0')} />
         </div>
       </div>
       <div className="card">
@@ -57,9 +55,7 @@ export default function ForecastArtifactBody() {
           {t('Этап 5: добавлены уровни 2–3. Районы — CCR 2009→2019 со shrinkage и чернобыльским floor; города — логистические доли; 5 облцентров — CCMPP. Гейты: бэктест районов 2019→2026 MAPE 2,12% против 2,76% наивной; бэктест городов 6,7% против 10,9%. Уровни 0–1 идентичны v2026.1. 19 контрольных метрик.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-forecast-v1.1.0.zip" download>
-            ⬇ by-maps-forecast-v1.1.0.zip (1072 КБ)
-          </a>
+          <ArtifactDownload release={releaseFor('forecast', '1.1.0')} />
         </div>
       </div>
       <div className="card">
@@ -68,9 +64,7 @@ export default function ForecastArtifactBody() {
           {t('Исправление входных данных по итогам агентного аудита этапа 4: устранена коллизия territory_id в age2009/age2019.csv (Октябрьский район Минска против Октябрьского района Гомельской области). Все результаты прогноза идентичны v1.0.0 — коллизия на модель не влияла.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-forecast-v1.0.1.zip" download>
-            ⬇ by-maps-forecast-v1.0.1.zip (822 КБ)
-          </a>
+          <ArtifactDownload release={releaseFor('forecast', '1.0.1')} />
         </div>
       </div>
       <div className="card">
@@ -79,14 +73,12 @@ export default function ForecastArtifactBody() {
           {t('Первый релиз (этап MVP). Гейты: калибровка base-2050 = +1,0% к медиане UN WPP 2024 (порог ±3%); бэктест — национальный итог −0,41% (порог ±2%), MAPE 2,39% против 4,13% у наивной экстраполяции. 11 контрольных метрик.')}
         </p>
         <div className="card-foot">
-          <a href="/artifacts/by-maps-forecast-v1.0.0.zip" download>
-            ⬇ by-maps-forecast-v1.0.0.zip (822 КБ)
-          </a>
+          <ArtifactDownload release={releaseFor('forecast', '1.0.0')} />
         </div>
       </div>
 
-      <h2>{t('Состав')} (v1.3.1)</h2>
-      <pre><code>{`by-maps-forecast-v1.3.1/
+      <h2>{t('Состав')} (v{current.version})</h2>
+      <pre><code>{`${current.directory}/
 ├── README.md · AGENT.md · LIMITATIONS.md · PROVENANCE.md · CHANGELOG.md
 ├── manifest.json                    машиночитаемое описание (sha256, допуски)
 ├── sources/registry.csv             реестр 18 первоисточников (WP-F1)
@@ -109,8 +101,9 @@ export default function ForecastArtifactBody() {
 └── checks/                          инварианты, ожидаемые результаты, chksums`}</code></pre>
 
       <h2>{t('Быстрая проверка')}</h2>
-      <pre><code>{`unzip by-maps-forecast-v1.3.1.zip && cd by-maps-forecast-v1.3.1
-pip install -r code/requirements.lock   # PyYAML
+      <pre><code>{`unzip ${current.file} && cd ${current.directory}
+python3 -m venv .venv && . .venv/bin/activate
+python3 -m pip install -r code/requirements.lock
 bash code/run.sh
 # == 1/7 Реконструкция оттока (WP-F3): интервал и adjustment.csv ==
 # == 2/7 Прогон прогноза (3 сценария, уровни 0-3, веер, ряды official/adjusted) ==

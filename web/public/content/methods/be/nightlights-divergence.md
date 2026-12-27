@@ -5,7 +5,7 @@
 свяцільнасці, рэзідуалаў D = Δlog L − β·Δlog P, гейта releaseApproved
 і знешняй праверкі адкрытай статыстыкай апісана ў §9 метадблока
 [nightlights](/be/methodology) і ў пакеце
-[by-maps-nightlights-divergence-v1.0.0.zip](/artifacts/by-maps-nightlights-divergence-v1.0.0.zip)
+[«Разыходжанне святло/статыстыка» (ZIP)](/be/artifacts/nightlights?download=divergence)
 (README, LIMITATIONS, AGENT.md).
 
 Коратка: рэзідуал разыходжання лічыцца per-case ва ўзроўнях альбо
