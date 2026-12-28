@@ -1,35 +1,53 @@
 import { expect, test, type Page } from '@playwright/test';
+import { MercatorCoordinate } from 'maplibre-gl';
 
 test.beforeEach(async ({ page, isMobile }) => {
   if (!isMobile) await page.setViewportSize({ width: 1440, height: 960 });
   await page.addInitScript(() => localStorage.setItem('by-maps-analytics-consent', 'denied'));
 });
 
-// Загрузка геометрии MapLibre асинхронна. Сначала проверяем, что в точку
-// попал нужный полигон, а не наложенный на него круг города или пустой слой.
-async function hoverTerritory(page: Page, x: number, y: number, name: RegExp) {
+// MapView вписывает страну один раз с отступом 26 px на десктопе.
+// При изменении высоты панели меняется центр canvas, но не масштаб карты.
+// Доли ширины/высоты ненадёжны — на Linux попадали в соседний район.
+async function territoryHover(page: Page, lngLat: [number, number], name: RegExp) {
   const canvas = page.locator('.map-canvas canvas');
   await expect(canvas).toBeVisible();
-  const box = (await canvas.boundingBox())!;
-  const point = { x: Math.round(box.x + x * box.width), y: Math.round(box.y + y * box.height) };
-  await expect.poll(async () => {
-    await page.mouse.move(point.x, point.y);
-    return (await page.locator('.map-tooltip .tt-name').allTextContents())[0] ?? '';
-  }).toMatch(name);
-  return point;
+  const { width, height } = (await canvas.boundingBox())!;
+  const nw = MercatorCoordinate.fromLngLat([23, 56.25]);
+  const se = MercatorCoordinate.fromLngLat([32.9, 51.15]);
+  const target = MercatorCoordinate.fromLngLat(lngLat);
+  const scale = Math.min((width - 52) / (se.x - nw.x), (height - 52) / (se.y - nw.y));
+  const dx = (target.x - (nw.x + se.x) / 2) * scale;
+  const dy = (target.y - (nw.y + se.y) / 2) * scale;
+  return async () => {
+    const box = (await canvas.boundingBox())!;
+    const x = Math.round(box.x + box.width / 2 + dx);
+    const y = Math.round(box.y + box.height / 2 + dy);
+    // Геометрия загружается асинхронно. До сверки данных проверяем имя полигона.
+    await expect.poll(async () => {
+      await page.mouse.move(x, y);
+      return (await page.locator('.map-tooltip .tt-name').allTextContents())[0] ?? '';
+    }, { timeout: 10_000, message: `Полигон ${lngLat} в точке ${x},${y} — ${page.url()}` }).toMatch(name);
+    return { x, y };
+  };
 }
 
-for (const [path, label, unit] of [
-  ['/map', 'Без городских центров', 'чел./км²'],
-  ['/be/map', 'Без гарадскіх цэнтраў', 'чал./км²'],
-]) {
-  test(`${path}: плотность Гомельского района без центра в 2019 году`, async ({ page, isMobile }) => {
+// К югу от Гомеля, за пределами маркера города.
+const HOMIEL: [number, number] = [30.98, 52.23];
+
+for (const [path, label, unit, height] of [
+  ['/map', 'Без городских центров', 'чел./км²', 960],
+  ['/be/map', 'Без гарадскіх цэнтраў', 'чал./км²', 910],
+] as const) {
+  test(`${path}: плотность Гомельского района без центра в 2019 году`, { tag: '@ci' }, async ({ page, isMobile }) => {
     test.skip(isMobile, 'Наведение на карту и развёрнутая боковая панель требуют десктопного режима');
+    await page.setViewportSize({ width: 1440, height });
     await page.goto(`${path}?sel=r-homielski`);
     await expect(page.locator('.timebar input')).toHaveValue('2019');
     const card = page.locator('.side .stat-tile').filter({ hasText: label });
     await expect(card.locator('.st-value')).toHaveText('35,7');
-    await hoverTerritory(page, 0.752, 0.77, path === '/map' ? /^Гомельский район$/ : /^Гомельскі раён$/);
+    const hover = await territoryHover(page, HOMIEL, path === '/map' ? /^Гомельский район$/ : /^Гомельскі раён$/);
+    await hover();
     await expect.soft(page.locator('.map-tooltip .tt-val')).toContainText(`35,7 ${unit}`);
     await expect(page.locator('.map-legend .lg-row').filter({ has: page.locator('.lg-swatch') }).last())
       .toHaveText(/≥\s*35$/);
@@ -73,12 +91,10 @@ test('Гродненская область в 2036 году меняет зал
   await page.goto('/map');
   const year = page.locator('.timebar input');
   await expect(year).toHaveAttribute('max', '2075');
+  const hoverGrodno = await territoryHover(page, [25.1, 53.8], /Гродненская область/);
   await page.getByRole('button', { name: 'Области', exact: true }).click();
   await year.fill('2036');
   await expect(page.locator('.forecast-scenarios')).toBeVisible();
-  // После появления панели прогноза меняется высота карты. Берём
-  // точку в глубине области, вдали от границы и кругов городов.
-  const hoverGrodno = () => hoverTerritory(page, 0.28, 0.5, /Гродненская область/);
   const point = await hoverGrodno();
   await expect(page.locator('.map-tooltip .tt-val')).toContainText('35,4 чел./км²');
 
@@ -103,7 +119,7 @@ test('Гомельский район: значения прогноза и ба
   const year = page.locator('.timebar input');
   await expect(year).toHaveAttribute('max', '2075');
   // Дожидаемся исходного масштаба до изменения высоты карты панелью прогноза.
-  const hover = () => hoverTerritory(page, 0.752, 0.77, /Гомельский район/);
+  const hover = await territoryHover(page, HOMIEL, /Гомельский район/);
   await hover();
   await year.fill('2036');
   const card = page.locator('.side .forecast-tile');

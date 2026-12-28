@@ -58,7 +58,7 @@ for (const { path, decline, allow, method } of locales) {
     });
   }
 
-  test(path + ' · клавиатура, шторки, вложенная методика и возврат фокуса', async ({ page, browserName }) => {
+  test(path + ' · клавиатура, шторки, вложенная методика и возврат фокуса', { tag: '@ci' }, async ({ page, browserName }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path + '?sel=r-homielski');
     const card = page.locator('.side');

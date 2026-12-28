@@ -6,7 +6,7 @@ for (const base of ['', '/be']) {
   test.describe('Статический экспорт ' + lang, () => {
     test.use({ javaScriptEnabled: false });
 
-    test('каждый публичный адрес, сводки исследований и архивы до загрузки карт', async ({ page }) => {
+    test('каждый публичный адрес, сводки исследований и архивы до загрузки карт', { tag: '@ci' }, async ({ page }) => {
       test.setTimeout(90_000);
       const sitemap = await page.request.get('/sitemap.xml');
       const paths = await page.evaluate(xml => {
@@ -26,6 +26,7 @@ for (const base of ['', '/be']) {
         await expect(heading, path).toBeVisible();
         expect((await heading.boundingBox())!.height, path).toBeGreaterThan(10);
         await expect(heading, path).not.toBeEmpty();
+        expect(await heading.evaluate(h => h.checkVisibility({ opacityProperty: true })), path + ' · H1 скрыт').toBe(true);
 
         const route = path.slice(base.length);
         const slug = route === '/pyramid' ? 'pyramid' : route.match(/^\/(?:research|artifacts)\/([^/]+)$/)?.[1];
@@ -67,12 +68,25 @@ for (const base of ['', '/be']) {
     await expect(page.locator('h1')).toHaveCount(1);
   });
 
-  test(lang + ' · пенсионный ряд в простом изложении', async ({ page }) => {
+  test(lang + ' · пенсионный ряд в простом изложении', { tag: '@ci' }, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.addInitScript(() => localStorage.setItem('by-maps-analytics-consent', 'denied'));
+    await page.addInitScript(() => {
+      localStorage.setItem('by-maps-analytics-consent', 'denied');
+      // Фиксируем первый кадр с графиком, пока ResizeObserver ещё не исправил ширину.
+      function firstChartFrame() {
+        const chart = document.querySelector('.pen-view > .chart-block:not(.pen-map-block, .pen-card-sheet) .chart-svg-wrap svg');
+        if (chart) {
+          document.documentElement.dataset.chartOverflow = String(document.documentElement.scrollWidth - innerWidth);
+        } else {
+          requestAnimationFrame(firstChartFrame);
+        }
+      }
+      requestAnimationFrame(firstChartFrame);
+    });
     await page.goto(base + '/research/pension');
     await expect(page.locator('.pen-lead')).toContainText(/2009.*2,73.*2026.*2,33/);
     await expect(page.locator('main h1')).toHaveCount(1);
+    await expect(page.locator('html'), base + '/research/pension · первый кадр').toHaveAttribute('data-chart-overflow', '0');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const ticks = page.locator('.pen-timebar .pyr-tick');
     const boxes = await ticks.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().toJSON()));

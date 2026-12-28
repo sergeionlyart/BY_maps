@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 export interface ChartSeries {
   name: string;
@@ -65,14 +65,9 @@ export default function LineChart({ series, height = 190, yFormat, yTooltip, dom
     return t;
   }, [x0, x1]);
 
-  // ширина контейнера через ResizeObserver (надёжно при поздней раскладке).
-  // Синхронное чтение el.clientWidth сразу в эффекте - не только в колбэке
-  // ResizeObserver: в части окружений первый колбэк ResizeObserver ни разу
-  // не срабатывает даже при последующем реальном ресайзе (воспроизведено на
-  // /research/pension, 2026-07-27 - узкий контейнер, ширина оставалась на
-  // дефолте 388, график вылезал за пределы страницы). ResizeObserver
-  // остаётся для реакции на дальнейшие изменения размера.
-  useEffect(() => {
+  // Измеряем до первого кадра. Иначе на узком экране SVG шириной 388 px
+  // на мгновение расширяет страницу. ResizeObserver следит за изменениями позже.
+  useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
     if (el.clientWidth > 40) setWidth(el.clientWidth);

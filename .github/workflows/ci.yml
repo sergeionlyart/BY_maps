@@ -44,3 +44,8 @@ jobs:
         run: npm run lint
       - name: Build (static export)
         run: npm run build
+      # Один Chromium на готовом out/. Полная матрица и повторы остаются локальными.
+      - name: Install Chromium headless shell
+        run: npx playwright install --only-shell chromium
+      - name: Check static export and critical journeys
+        run: npm run smoke
