@@ -50,7 +50,7 @@ for (const base of ['', '/be']) {
     // В WebKit переход по ссылкам по умолчанию требует Option+Tab.
     const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
     await page.locator('.land-hero .btn').last().focus();
-    for (const target of await page.locator('.land-sujet, .land-section-heading a, .land-research a.card, .land-verify a, .land-about a, .site-footer a').all()) {
+    for (const target of await page.locator('.land-sujet, .land-section-heading a, .land-research a.card, .land-districts a, .land-verify a, .land-about a, .site-footer a').all()) {
       await page.keyboard.press(tab);
       await expect(target).toBeFocused();
       await expect(target).toHaveCSS('outline-style', 'solid');
