@@ -44,14 +44,43 @@ for (const lang of ['ru', 'be'] as const) {
       expect(findings.size).toBe(3);
     });
   });
-  test(lang + ' · очерк → выбранный район на карте → очерк', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('by-maps-analytics-consent', 'denied'));
-    const path = base + '/districts/pinski';
-    await page.goto(path);
-    await page.locator('main a[href*="/map?"]').click();
-    await expect(page.locator('.side .terr-title')).toHaveText(lang === 'be' ? 'Пінскі раён' : 'Пинский район');
-    await page.locator('.side a[href="' + path + '"]').click();
-    await expect(page).toHaveURL(path);
-    await expect(page.locator('tbody tr').first().locator('td').nth(1)).toHaveText(/39\s592/);
-  });
+
+  for (const district of districts) {
+    test(lang + ' · быстрый переход очерк → карта → очерк · ' + district.slug, async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('by-maps-analytics-consent', 'denied'));
+      const path = base + '/districts/' + district.slug;
+      const map = base + '/map?sel=r-' + district.slug;
+      // Вернуться в очерк, пока карта всё ещё ждёт прогноз.
+      let release!: () => void;
+      const pending = new Promise<void>(resolve => { release = resolve; });
+      let requested = false;
+      await page.route('**/forecast.json', async route => {
+        requested = true;
+        await pending;
+        await route.continue();
+      });
+      // Чужой sel из адреса очерка не должен переопределять район из ссылки.
+      const documents: string[] = [];
+      await page.goto(path + '?year=2050&sel=r-homielski');
+      page.on('request', request => {
+        if (request.resourceType() === 'document') documents.push(request.url());
+      });
+      try {
+        await page.locator('main a[href*="/map?"]').click();
+        await expect(page).toHaveURL(map);
+        await expect(page.locator('.side .terr-title')).toHaveText(district[lang]);
+        await expect.poll(() => requested).toBe(true);
+        await page.locator('.side a[href="' + path + '"]').click();
+        await expect(page).toHaveURL(path);
+        await expect(page.locator('tbody tr')).toHaveCount(26);
+        if (district.slug === 'pinski') {
+          await expect(page.locator('tbody tr').first().locator('td').nth(1)).toHaveText(/39\s592/);
+        }
+      } finally {
+        release();
+      }
+      expect(await page.pageErrors()).toEqual([]);
+      expect(documents).toEqual([]);
+    });
+  }
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useLang, useT } from '@/lib/i18n';
 import { territoryName } from '@/lib/territoryName';
@@ -288,9 +289,9 @@ export default function TerritoryCard({ data, forecast, scenario = 'base', jumpo
           </button>
         ))}
         {profile && (
-          <a className="btn" href={localizedHref('/districts/' + profile.slug, lang)}>
+          <Link prefetch={false} className="btn" href={localizedHref('/districts/' + profile.slug, lang)}>
             {lang === 'be' ? 'Насельніцтва раёна па гадах' : 'Население района по годам'}
-          </a>
+          </Link>
         )}
         {isRaion && (
           <>
