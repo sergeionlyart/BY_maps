@@ -31,6 +31,45 @@ function migrationIntro(lang: Lang, minskGrowth: string) {
     : `С ${ladder.years[0]} по ${ladder.years.at(-1)} год сельское население Беларуси сократилось с ${villages} до ${latest} млн человек. ${minskGrowth} В 2019–2024 годах число действующих видов на жительство в ЕС у граждан Беларуси выросло со ${start} до ${end} тысяч. Белстат не публиковал данные о миграции за 2020–2023 годы. По оценке проекта, незарегистрированный отток за ${years[0]}–${years.at(-1)} годы составил ${interval} тыс. человек.`;
 }
 
+// В статический HTML уходят только узлы мини-графиков, без полных рядов.
+function landingIndicators(lang: Lang) {
+  const be = lang === 'be';
+  const country = data.territories.BY.pop;
+  const { years, tiers: { rural } } = migration.ladder;
+  const start = years[0];
+  const end = years.at(-1)!;
+  const census = 1989;
+  const millions = (value: number) => (value / 1e6).toFixed(2).replace('.', ',');
+  const loss = millions(country[census][0] - country[end][0]);
+  const decline = Math.round(100 * (1 - rural.at(-1)! / rural[0]));
+  const until = forecast.horizon[1];
+  const { optimistic, negative, base } = forecast.territories.BY;
+  const low = millions(negative.pop.at(-1)!);
+  const high = millions(optimistic.pop.at(-1)!);
+  return {
+    population: {
+      value: `−${loss} млн`,
+      caption: be
+        ? `Змяншэнне насельніцтва з перапісу ${census} года па ${end} год`
+        : `Убыль населения с переписи ${census} года по ${end} год`,
+      series: { years, pop: years.map(year => country[year][0]) },
+    },
+    rural: {
+      value: `−${decline} %`,
+      caption: be
+        ? `Змяншэнне сельскага насельніцтва з ${start} па ${end} год`
+        : `Убыль сельского населения с ${start} по ${end} год`,
+      series: { years, pop: rural },
+    },
+    forecast: {
+      caption: be
+        ? `Прагноз на ${until} год ад ${low} да ${high} млн жыхароў`
+        : `Прогноз на ${until} год от ${low} до ${high} млн жителей`,
+      series: { optimistic, negative, base: { years: base.years, pop: base.pop } },
+    },
+  };
+}
+
 export function publicationFacts(
   lang: Lang,
   registry: Pick<ResearchEntry, 'status'>[] = RESEARCH,
@@ -81,14 +120,19 @@ export function publicationFacts(
     migrationLead: migrationIntro(lang, minskGrowth),
     title: `${be ? 'Насельніцтва Беларусі' : 'Население Беларуси'}, ${period}`,
     landing: {
+      studies,
       kicker: be ? `Адкрытае даследаванне · ${start}–${until}` : `Открытое исследование · ${start}–${until}`,
       headline: be
         ? `Насельніцтва Беларусі за ${duration} — на правяральных даных`
         : `Население Беларуси за ${duration} — на проверяемых данных`,
       lead: be
-        ? `Перапісы ${censuses} гадоў, ацэнкі да ${end} года і прагноз да ${until} года. На сайце — ${studies}. Да кожнага можна спампаваць даныя і код, каб праверыць разлікі.`
-        : `Переписи ${censuses} годов, оценки до ${end} года и прогноз до ${until} года. На сайте — ${studies}. К каждому можно скачать данные и код, чтобы проверить расчёты.`,
-      minskLabel: `${be ? 'Мінск' : 'Минск'} ×${factor}`,
+        ? `Перапісы ${censuses} гадоў, ацэнкі да ${end} года і прагноз да ${until} года. На сайце ${studies} з данымі і кодам для праверкі разлікаў.`
+        : `Переписи ${censuses} годов, оценки до ${end} года и прогноз до ${until} года. На сайте ${studies} с данными и кодом для проверки расчётов.`,
+      indicators: landingIndicators(lang),
+      minskLabel: `×${factor}`,
+      minskCaption: be
+        ? 'Рост насельніцтва Мінска паміж перапісамі 1959 і 2019 гадоў'
+        : 'Рост населения Минска между переписями 1959 и 2019 годов',
       minskGrowth, points,
     },
   };

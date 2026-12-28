@@ -115,13 +115,19 @@ test.describe('сохранение выбора при смене языка', 
     await expect(page.locator('article.content').first().locator('.chip-tag')).toHaveText([
       'Даныя', 'Разлік', 'Мадэль', 'Інтэрпрэтацыя', 'Разлік', 'Мадэль',
     ]);
-    for (const path of ['/be', '/be/research']) {
-      await page.goto(path);
-      for (const { slug, title, question } of RESEARCH.filter(r => r.status === 'published')) {
-        const card = page.locator('a.card[href="/be/research/' + slug + '"]');
-        await expect(card.locator('.card-title')).toHaveText(be[title]);
-        await expect(card.locator('p')).toHaveText(be[question]);
-      }
+    await page.goto('/be');
+    const highlights = page.locator('.land-research a.card');
+    await expect(highlights).toHaveCount(2);
+    await expect(highlights.locator('p')).toHaveText([
+      'У якіх раёнах натуральныя страты захаваюцца нават без міграцыі?',
+      'Як змянялася шчыльнасць насельніцтва з 1975 па 2020 год?',
+    ]);
+    await page.locator('.land-research a[href="/be/research"]').click();
+    await expect(page).toHaveURL('/be/research');
+    for (const { slug, title, question } of RESEARCH.filter(r => r.status === 'published')) {
+      const card = page.locator('a.card[href="/be/research/' + slug + '"]');
+      await expect(card.locator('.card-title')).toHaveText(be[title]);
+      await expect(card.locator('p')).toHaveText(be[question]);
     }
     await page.goto('/be/artifacts/grid');
     await expect(page.locator('h1')).toHaveText('Пакет: Палатно');
