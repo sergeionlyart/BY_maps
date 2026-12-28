@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import { publicationFacts } from '@/lib/publicationFacts';
 import type { Metadata } from 'next';
 import MigrationView from '@/components/MigrationView';
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   alternates: altFor('/be/research/migration'),
 };
 
-export default function MigrationPage() {
+function MigrationPage() {
   return (
     <ResearchShell
       code="INF-05"
@@ -24,3 +25,5 @@ export default function MigrationPage() {
     </ResearchShell>
   );
 }
+
+export default withMessages('/research/migration', MigrationPage);

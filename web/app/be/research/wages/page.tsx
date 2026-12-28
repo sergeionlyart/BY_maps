@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import WagesView from '@/components/WagesView';
 import ResearchShell from '@/components/ResearchShell';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   alternates: altFor('/be/research/wages'),
 };
 
-export default function WagesPage() {
+function WagesPage() {
   return (
     <ResearchShell
       code="INF-03"
@@ -23,3 +24,5 @@ export default function WagesPage() {
     </ResearchShell>
   );
 }
+
+export default withMessages('/research/wages', WagesPage);

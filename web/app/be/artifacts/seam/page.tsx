@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import SeamArtifactBody from '@/components/artifacts/SeamArtifactBody';
 import JsonLd from '@/components/JsonLd';
@@ -9,11 +10,13 @@ export const metadata: Metadata = {
   alternates: altFor('/be/artifacts/seam'),
 };
 
-export default function SeamArtifactPageBe() {
+function SeamArtifactPageBe() {
   return (
     <>
       <JsonLd data={artifactDataset('seam', 'be', '/be/artifacts/seam')} />
-      <SeamArtifactBody />
+      <SeamArtifactBody lang="be" />
     </>
   );
 }
+
+export default withMessages('packages', SeamArtifactPageBe);

@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import NightlightsV3View from '@/components/nightlights/NightlightsV3View';
 import ResearchShell from '@/components/ResearchShell';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   alternates: altFor('/be/research/nightlights'),
 };
 
-export default function NightlightsPage() {
+function NightlightsPage() {
   return (
     <ResearchShell
       code="INF-08"
@@ -24,3 +25,5 @@ export default function NightlightsPage() {
     </ResearchShell>
   );
 }
+
+export default withMessages('/research/nightlights', NightlightsPage);

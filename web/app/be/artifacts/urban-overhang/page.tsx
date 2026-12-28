@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import UrbanOverhangArtifactBody from '@/components/artifacts/UrbanOverhangArtifactBody';
 import JsonLd from '@/components/JsonLd';
@@ -9,11 +10,13 @@ export const metadata: Metadata = {
   alternates: altFor('/be/artifacts/urban-overhang'),
 };
 
-export default function UrbanOverhangArtifactPageBe() {
+function UrbanOverhangArtifactPageBe() {
   return (
     <>
       <JsonLd data={artifactDataset('urban-overhang', 'be', '/be/artifacts/urban-overhang')} />
-      <UrbanOverhangArtifactBody />
+      <UrbanOverhangArtifactBody lang="be" />
     </>
   );
 }
+
+export default withMessages('packages', UrbanOverhangArtifactPageBe);

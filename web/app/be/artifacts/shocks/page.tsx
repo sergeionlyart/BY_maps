@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import ShocksArtifactBody from '@/components/artifacts/ShocksArtifactBody';
 import JsonLd from '@/components/JsonLd';
@@ -9,11 +10,13 @@ export const metadata: Metadata = {
   alternates: altFor('/be/artifacts/shocks'),
 };
 
-export default function Page() {
+function Page() {
   return (
     <>
       <JsonLd data={artifactDataset('shocks', 'be', '/be/artifacts/shocks')} />
-      <ShocksArtifactBody />
+      <ShocksArtifactBody lang="be" />
     </>
   );
 }
+
+export default withMessages('packages', Page);

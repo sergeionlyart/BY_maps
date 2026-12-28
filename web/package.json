@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "prepare": "node scripts/prepare-releases.mjs",
-    "pretest": "node scripts/prepare-releases.mjs",
-    "prelint": "node scripts/prepare-releases.mjs",
+    "prepare": "node scripts/prepare-site.mjs",
+    "pretest": "node scripts/prepare-site.mjs",
+    "prelint": "node scripts/prepare-site.mjs",
     "dev": "next dev",
     "build": "next build && node scripts/seo-postexport.mjs && node scripts/check-artifact-export.mjs",
     "start": "next start",

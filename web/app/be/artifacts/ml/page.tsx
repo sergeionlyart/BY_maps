@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import MLChallengerArtifactBody from '@/components/artifacts/MLChallengerArtifactBody';
 import JsonLd from '@/components/JsonLd';
@@ -9,11 +10,13 @@ export const metadata: Metadata = {
   alternates: altFor('/be/artifacts/ml'),
 };
 
-export default function Page() {
+function Page() {
   return (
     <>
       <JsonLd data={artifactDataset('ml', 'be', '/be/artifacts/ml')} />
-      <MLChallengerArtifactBody />
+      <MLChallengerArtifactBody lang="be" />
     </>
   );
 }
+
+export default withMessages('packages', Page);

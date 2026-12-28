@@ -1,4 +1,5 @@
-import { publicationFacts } from '@/lib/publicationFacts';
+import { withMessages } from '@/lib/pageMessages';
+import { countryForecast, publicationFacts } from '@/lib/publicationFacts';
 import type { Metadata } from 'next';
 import MapApp from '@/components/MapApp';
 import { altFor } from '@/lib/seo';
@@ -11,9 +12,9 @@ export const metadata: Metadata = {
   alternates: altFor('/be/map'),
 };
 
-export default function Page() {
+function Page() {
   return (
-    <MapApp>
+    <MapApp countryForecast={countryForecast}>
       <header className="mapapp-title">
         <h1>Карта насельніцтва · {facts.period}</h1>
         <details>
@@ -32,3 +33,5 @@ export default function Page() {
     </MapApp>
   );
 }
+
+export default withMessages('/map', Page);

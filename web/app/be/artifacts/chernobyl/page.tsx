@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import ChernobylArtifactBody from '@/components/artifacts/ChernobylArtifactBody';
 import JsonLd from '@/components/JsonLd';
@@ -9,11 +10,13 @@ export const metadata: Metadata = {
   alternates: altFor('/be/artifacts/chernobyl'),
 };
 
-export default function Page() {
+function Page() {
   return (
     <>
       <JsonLd data={artifactDataset('chernobyl', 'be', '/be/artifacts/chernobyl')} />
-      <ChernobylArtifactBody />
+      <ChernobylArtifactBody lang="be" />
     </>
   );
 }
+
+export default withMessages('packages', Page);

@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import PyramidArtifactBody from '@/components/artifacts/PyramidArtifactBody';
 import JsonLd from '@/components/JsonLd';
@@ -9,11 +10,13 @@ export const metadata: Metadata = {
   alternates: altFor('/be/artifacts/pyramid'),
 };
 
-export default function Page() {
+function Page() {
   return (
     <>
       <JsonLd data={artifactDataset('pyramid', 'be', '/be/artifacts/pyramid')} />
-      <PyramidArtifactBody />
+      <PyramidArtifactBody lang="be" />
     </>
   );
 }
+
+export default withMessages('packages', Page);

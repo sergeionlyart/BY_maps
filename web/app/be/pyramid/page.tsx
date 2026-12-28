@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import { loadContent } from '@/lib/content';
 import { parsePyramidContent } from '@/lib/pyramidContent';
@@ -13,6 +14,8 @@ export const metadata: Metadata = {
   description: content.description,
 };
 
-export default function PyramidPageBe() {
+function PyramidPageBe() {
   return <PyramidBody parsed={parsePyramidContent(content.body)} />;
 }
+
+export default withMessages('/pyramid', PyramidPageBe);

@@ -1,10 +1,8 @@
-'use client';
-
 import ArtifactPage from './ArtifactPage';
-import { useT } from '@/lib/i18n';
+import { translateFor } from '@/lib/pageMessages';
 
-export default function MLChallengerArtifactBody() {
-  const t = useT();
+export default function MLChallengerArtifactBody({ lang = 'ru' }: { lang?: 'ru' | 'be' }) {
+  const t = translateFor(lang);
   return (
     <ArtifactPage
       slug="ml"

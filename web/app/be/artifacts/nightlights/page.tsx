@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import NightlightsArtifactBody from '@/components/artifacts/NightlightsArtifactBody';
 import JsonLd from '@/components/JsonLd';
@@ -9,11 +10,13 @@ export const metadata: Metadata = {
   alternates: altFor('/be/artifacts/nightlights'),
 };
 
-export default function Page() {
+function Page() {
   return (
     <>
       <JsonLd data={artifactDataset('nightlights', 'be', '/be/artifacts/nightlights')} />
-      <NightlightsArtifactBody />
+      <NightlightsArtifactBody lang="be" />
     </>
   );
 }
+
+export default withMessages('packages', Page);

@@ -46,6 +46,8 @@ test('недоступный прогноз оставляет историче�
   await page.route('**/data/forecast.json', route => route.abort(), { times: 1 });
   await page.goto('/map');
   const year = page.locator('.timebar input');
+  await expect(year).toHaveAttribute('max', '2075');
+  await year.fill('2036');
   await expect(year).toHaveAttribute('max', '2026');
   await year.fill('1989');
   const canvas = (await page.locator('.map-canvas canvas').elementHandle())!;

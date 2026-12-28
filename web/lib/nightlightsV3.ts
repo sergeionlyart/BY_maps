@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import { territoryName } from './territoryName';
 import type { Lang } from './i18n';
-import type { DataFile } from './types';
+import type { Territory } from './types';
 
 export interface ModelPoint { l: number; ls: number; ps: number }
 export interface AnalyticRow {
@@ -141,7 +141,7 @@ export function useNlData(lang: Lang): NlData | null {
       fetch('/data/nightlights/external_checks.json').then((r) => r.json()),
       fetch('/data/geo/adm2.geojson').then((r) => r.json()),
       fetch('/data/geo/adm1.geojson').then((r) => r.json()),
-      fetch('/data/data.json').then((r): Promise<DataFile> => r.json()),
+      fetch('/data/territory-names.json').then((r): Promise<Pick<Territory, 'id' | 'level' | 'ru' | 'be'>[]> => r.json()),
     ]).then(([night, manifest, events, annotations, cands, ext, g2, g1, d]) => {
       if (!alive) return;
       const geo = [
@@ -149,7 +149,7 @@ export function useNlData(lang: Lang): NlData | null {
         ...g1.features.filter((f: GeoFeature) => f.properties.id === 'BY-HM'),
       ];
       const names: Record<string, string> = {};
-      for (const t of Object.values(d.territories)) {
+      for (const t of d) {
         names[t.id] = territoryName(t, lang);
       }
       const externalChecks: Record<string, ExternalCase> = {};

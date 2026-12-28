@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import type { Metric, MapLevel, RaionMode } from '@/lib/types';
-import type { ScenarioId, JumpoffId } from '@/lib/forecast';
+import type { ForecastFile, ScenarioId, JumpoffId } from '@/lib/forecast';
 import { FORECAST_START, JUMPOFF_LABEL } from '@/lib/forecast';
 import { useMedia } from '@/lib/useMedia';
 import { replaceViewParams } from '@/lib/navigation';
 import { useMapData } from '@/lib/useMapData';
 import { useDialogFocus } from '@/lib/useDialogFocus';
 import { territoryName } from '@/lib/territoryName';
-import { tr, useLang, useT } from '@/lib/i18n';
+import { useLang, useT } from '@/lib/i18n';
 import TimeBar from '@/components/TimeBar';
 import TerritoryCard from '@/components/TerritoryCard';
 import ComparePanel from '@/components/ComparePanel';
@@ -38,7 +38,7 @@ const METRIC_LABEL: Record<Metric, string> = {
   change: 'Изменение',
 };
 
-export default function MapApp({ children }: { children: React.ReactNode }) {
+export default function MapApp({ children, countryForecast }: { children: React.ReactNode; countryForecast: ForecastFile }) {
   const [scenario, setScenario] = useState<ScenarioId>('base');
   const [jumpoff, setJumpoff] = useState<JumpoffId>('official');
   const [year, setYear] = useState(2019);
@@ -49,8 +49,6 @@ export default function MapApp({ children }: { children: React.ReactNode }) {
   const [raionMode, setRaionMode] = useState<RaionMode>('noCenter');
   const [baseYear, setBaseYear] = useState(1989);
   const [showBorder, setShowBorder] = useState(false);
-  const { data, geo, forecast, loadFailed, retry, forecastFailed, retryForecast,
-    borderFailed, borderLoading, retryBorder } = useMapData(showBorder);
   const [showCities, setShowCities] = useState(true);
   // диплинк ?sel=<id> читается синхронно при монтировании - до эффекта,
   // который синхронизирует выбор обратно в URL
@@ -58,9 +56,32 @@ export default function MapApp({ children }: { children: React.ReactNode }) {
     typeof window === 'undefined'
       ? null
       : new URLSearchParams(window.location.search).get('sel'));
+  const [tab, setTab] = useState<Tab>('territory');
+  const [pendingYear, setPendingYear] = useState<number | null>(null);
+  const [requested, setRequested] = useState(false);
+  const { data, geo, forecast, loadFailed, retry, forecastFailed, retryForecast,
+    borderFailed, borderLoading, retryBorder } = useMapData(showBorder, requested);
   const selected = data && selectedId && Object.hasOwn(data.territories, selectedId) ? selectedId : null;
   const [compare, setCompare] = useState<string[]>([]);
-  const [tab, setTab] = useState<Tab>('territory');
+
+  // Пока грузятся сценарии, карта и подпись сохраняют последний фактический год.
+  useEffect(() => {
+    if (tab === 'urban' || (selected && selected !== 'BY')) setRequested(true);
+  }, [selected, tab]);
+  useEffect(() => {
+    if (pendingYear == null) return;
+    if (forecast) setYear(pendingYear);
+    if (forecast || forecastFailed) setPendingYear(null);
+  }, [pendingYear, forecast, forecastFailed]);
+  const chooseYear = (next: number) => {
+    if (!forecast && next > FORECAST_START) {
+      setRequested(true);
+      setPendingYear(next);
+    } else {
+      setPendingYear(null);
+      setYear(next);
+    }
+  };
 
   const t = useT();
   const lang = useLang();
@@ -70,14 +91,14 @@ export default function MapApp({ children }: { children: React.ReactNode }) {
     const entries = Object.values(data.territories);
     const levels = { oblast: 'Области', raion: 'Районы', city: 'Города' };
     return Object.entries(levels).map(([key, label]) => (
-      <optgroup key={key} label={tr(lang, label)}>
+      <optgroup key={key} label={t(label)}>
         {entries.filter(item => item.level === key)
           .map(item => ({ id: item.id, name: territoryName(item, lang) }))
           .sort((a, b) => collator.compare(a.name, b.name))
           .map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </optgroup>
     ));
-  }, [data, lang]);
+  }, [data, lang, t]);
 
   // На узком экране панели занимают только область карты. Время и выбор
   // территории остаются доступны даже при входе по прямой ссылке.
@@ -338,7 +359,7 @@ export default function MapApp({ children }: { children: React.ReactNode }) {
             ) : tab === 'territory' ? (
               <TerritoryCard
                 data={data}
-                forecast={forecast}
+                forecast={forecast ?? (!selected || selected === 'BY' ? countryForecast : null)}
                 scenario={scenario}
                 jumpoff={jumpoff}
                 id={selected}
@@ -365,10 +386,11 @@ export default function MapApp({ children }: { children: React.ReactNode }) {
       {data && (
         <TimeBar
           year={year}
-          range={[data.yearRange[0], forecast ? forecast.horizon[1] : data.yearRange[1]]}
+          range={[data.yearRange[0], forecastFailed ? data.yearRange[1] : countryForecast.horizon[1]]}
           censusYears={data.censusYears}
-          forecastStart={forecast ? FORECAST_START : null}
-          onChange={setYear}
+          forecastStart={forecastFailed ? null : FORECAST_START}
+          pendingYear={pendingYear}
+          onChange={chooseYear}
         />
       )}
     </main>

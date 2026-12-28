@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import AccessArtifactBody from '@/components/artifacts/AccessArtifactBody';
 import JsonLd from '@/components/JsonLd';
@@ -9,11 +10,13 @@ export const metadata: Metadata = {
   alternates: altFor('/be/artifacts/access'),
 };
 
-export default function Page() {
+function Page() {
   return (
     <>
       <JsonLd data={artifactDataset('access', 'be', '/be/artifacts/access')} />
-      <AccessArtifactBody />
+      <AccessArtifactBody lang="be" />
     </>
   );
 }
+
+export default withMessages('packages', Page);

@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import { altFor } from '@/lib/seo';
 import { loadContent } from '@/lib/content';
@@ -11,6 +12,8 @@ export const metadata: Metadata = {
   alternates: altFor('/be/artifacts'),
 };
 
-export default function Page() {
+function Page() {
   return <ArtifactsIndexBody introBody={intro.body} />;
 }
+
+export default withMessages('/artifacts', Page);

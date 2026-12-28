@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import PensionArtifactBody from '@/components/artifacts/PensionArtifactBody';
 import JsonLd from '@/components/JsonLd';
@@ -9,11 +10,13 @@ export const metadata: Metadata = {
   alternates: altFor('/be/artifacts/pension'),
 };
 
-export default function PensionArtifactPageBe() {
+function PensionArtifactPageBe() {
   return (
     <>
       <JsonLd data={artifactDataset('pension', 'be', '/be/artifacts/pension')} />
-      <PensionArtifactBody />
+      <PensionArtifactBody lang="be" />
     </>
   );
 }
+
+export default withMessages('packages', PensionArtifactPageBe);

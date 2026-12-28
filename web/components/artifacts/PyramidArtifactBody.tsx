@@ -1,11 +1,9 @@
-'use client';
-
 import ArtifactPage from './ArtifactPage';
-import { useT, useLang } from '@/lib/i18n';
+import { translateFor } from '@/lib/pageMessages';
 
-export default function PyramidArtifactBody() {
-  const t = useT();
-  const be = useLang() === 'be';
+export default function PyramidArtifactBody({ lang = 'ru' }: { lang?: 'ru' | 'be' }) {
+  const t = translateFor(lang);
+  const be = lang === 'be';
   return (
     <ArtifactPage
       slug="pyramid"

@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import ShocksView from '@/components/ShocksView';
 import ResearchShell from '@/components/ResearchShell';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   alternates: altFor('/be/research/shocks'),
 };
 
-export default function ShocksPage() {
+function ShocksPage() {
   return (
     <ResearchShell
       code="INF-09"
@@ -23,3 +24,5 @@ export default function ShocksPage() {
     </ResearchShell>
   );
 }
+
+export default withMessages('/research/shocks', ShocksPage);
