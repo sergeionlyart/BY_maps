@@ -1,11 +1,7 @@
 'use client';
 
-import ArtifactDownload from './ArtifactDownload';
-import Link from 'next/link';
-import { useT, useLang, useLocalizedHref } from '@/lib/i18n';
-import { releaseFor } from '@/lib/releases';
-
-const current = releaseFor('grid');
+import ArtifactPage from './ArtifactPage';
+import { useT, useLang } from '@/lib/i18n';
 
 // Подробности выпусков нужны только этой странице. Обе локали храним рядом.
 const notes = {
@@ -54,58 +50,29 @@ const notes = {
 export default function GridArtifactBody() {
   const t = useT();
   const lang = useLang();
-  const p = useLocalizedHref();
   return (
-    <div className="page">
-      <div className="page-breadcrumb">
-        <Link href={p('/artifacts')}>{t('Артефакты')}</Link> · INF-15
-      </div>
-      <h1>{t('Пакет: Полотно')}</h1>
-      <p className="page-lead">
-        {notes.lead[lang]}
-      </p>
-
-      <h2>{t('Версии')}</h2>
-      <div className="card">
-        <div className="card-code">v{current.version} · 2026-07-28 · {t('git-тег')} artifact-grid-v{current.version}</div>
-        <p>
-          {notes.current[lang]}
-        </p>
-        <div className="card-foot">
-          <ArtifactDownload release={current} />
-        </div>
-      </div>
-      <div className="card">
-        <div className="card-code">v1.2.0 · 2026-07-28 · {t('git-тег')} artifact-grid-v1.2.0</div>
-        <p>
-          {notes.v120[lang]}
-        </p>
-        <div className="card-foot">
-          <ArtifactDownload release={releaseFor('grid', '1.2.0')} />
-        </div>
-      </div>
-      <div className="card">
-        <div className="card-code">v1.1.0 · 2026-07-28 · {t('git-тег')} artifact-grid-v1.1.0</div>
-        <p>
-          {notes.v110[lang]}
-        </p>
-        <div className="card-foot">
-          <ArtifactDownload release={releaseFor('grid', '1.1.0')} />
-        </div>
-      </div>
-      <div className="card">
-        <div className="card-code">v1.0.0 · 2026-07-26 · {t('git-тег')} artifact-grid-v1.0.0</div>
-        <p>
-          {notes.v100[lang]}
-        </p>
-        <div className="card-foot">
-          <ArtifactDownload release={releaseFor('grid', '1.0.0')} />
-        </div>
-      </div>
-
-      <h2>{t('Состав')}</h2>
-      <pre><code>{`${current.directory}/
-├── README.md · AGENT.md · LIMITATIONS.md · PROVENANCE.md · METHODS.md
+    <ArtifactPage
+      slug="grid"
+      code="INF-15"
+      title={t('Пакет: Полотно')}
+      lead={notes.lead[lang]}
+      current={{
+        date: '2026-07-28',
+        note: notes.current[lang],
+      }}
+      history={[
+        { version: '1.2.0', date: '2026-07-28', note: notes.v120[lang] },
+        { version: '1.1.0', date: '2026-07-28', note: notes.v110[lang] },
+        { version: '1.0.0', date: '2026-07-26', note: notes.v100[lang] },
+      ]}
+      verification={{
+        runtime: t('только стандартная библиотека Python >= 3.10'),
+        output: `# == 1/3 ${t('Пересчёт контрольных метрик из sources/raw')} ==
+# == 2/3 ${t('Инварианты данных')} ==
+# == 3/3 ${t('Сверка с заявленными результатами')} ==
+# ${t('Все 72 контрольные метрики воспроизведены в допусках.')}`,
+      }}
+      contents={`├── README.md · AGENT.md · LIMITATIONS.md · PROVENANCE.md · METHODS.md
 ├── VALIDATION.md · DATA_DICTIONARY.md · EXECUTIVE_BRIEF.md · CHANGELOG.md
 ├── PREREGISTRATION.md · claims.yaml · CITATION.cff · LICENSE.md
 ├── manifest.json                    ${t('машиночитаемое описание (sha256, допуски)')}
@@ -120,16 +87,8 @@ export default function GridArtifactBody() {
 ├── code/extract/grid_story.py · osm_rivers.py
 ├── params/assumptions.yaml          ${t('все замороженные и модельные параметры')}
 ├── code/run.sh                      ${t('единственная точка входа (стандартная библиотека)')}
-└── checks/                          ${t('инварианты, ожидаемые результаты, chksums')}`}</code></pre>
-
-      <h2>{t('Быстрая проверка')}</h2>
-      <pre><code>{`unzip ${current.file} && cd ${current.directory}
-bash code/run.sh          # ${t('только стандартная библиотека Python >= 3.10')}
-# == 1/3 ${t('Пересчёт контрольных метрик из sources/raw')} ==
-# == 2/3 ${t('Инварианты данных')} ==
-# == 3/3 ${t('Сверка с заявленными результатами')} ==
-# ${t('Все 72 контрольные метрики воспроизведены в допусках.')}`}</code></pre>
-
+└── checks/                          ${t('инварианты, ожидаемые результаты, chksums')}`}
+    >
       <h2>{t('Честно о находках')}</h2>
       <ul>
         <li>{notes.river[lang]}</li>
@@ -138,11 +97,6 @@ bash code/run.sh          # ${t('только стандартная библи�
         <li>{notes.lights[lang]}</li>
         <li>{notes.network[lang]}</li>
       </ul>
-
-      <p className="hint">
-        {t('Живая версия — ')}<Link href={p('/research/grid')}>{p('/research/grid')}</Link>
-        {t('; методика — кнопка «О данных и методике» на странице исследования.')}
-      </p>
-    </div>
+    </ArtifactPage>
   );
 }

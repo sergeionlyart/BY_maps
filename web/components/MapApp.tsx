@@ -38,7 +38,7 @@ const METRIC_LABEL: Record<Metric, string> = {
   change: 'Изменение',
 };
 
-export default function MapApp() {
+export default function MapApp({ children }: { children: React.ReactNode }) {
   const [scenario, setScenario] = useState<ScenarioId>('base');
   const [jumpoff, setJumpoff] = useState<JumpoffId>('official');
   const [year, setYear] = useState(2019);
@@ -259,6 +259,7 @@ export default function MapApp() {
 
   return (
     <main className="mapapp">
+      {children}
       <div className="mapapp-bar">
         <div className="control-group mapapp-primary">
           <span className="control-label">{t('Уровень')}</span>

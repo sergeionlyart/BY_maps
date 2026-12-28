@@ -1,43 +1,34 @@
 'use client';
 
-import ArtifactDownload from './ArtifactDownload';
-import Link from 'next/link';
-import { useT, useLocalizedHref } from '@/lib/i18n';
-import { releaseFor } from '@/lib/releases';
-
-const current = releaseFor('pension');
+import ArtifactPage from './ArtifactPage';
+import { useT } from '@/lib/i18n';
 
 export default function PensionArtifactBody() {
   const t = useT();
-  const p = useLocalizedHref();
   return (
-    <div className="page">
-      <div className="page-breadcrumb">
-        <Link href={p('/artifacts')}>{t('Артефакты')}</Link> · INF-13
-      </div>
-      <h1>{t('Пакет: Кто кого содержит')}</h1>
-      <p className="page-lead">
-        {t('Проверяемый пакет исследования ')}
-        <Link href={p('/research/pension')}>
+    <ArtifactPage
+      slug="pension"
+      code="INF-13"
+      title={t('Пакет: Кто кого содержит')}
+      lead={
+        <>
+          {t('Проверяемый пакет исследования ')}
           {t('«Кто кого содержит: коэффициент поддержки по 118 районам Беларуси»')}
-        </Link>
-        {t('. Демографический расчёт по годовой законной границе трудоспособного возраста + условная денежная арифметика; весь итоговый расчёт — стандартная библиотека Python, воспроизведение за секунды.')}
-      </p>
-
-      <h2>{t('Версии')}</h2>
-      <div className="card">
-        <div className="card-code">v{current.version} · 2026-07-26 · {t('git-тег')} artifact-pension-v{current.version}</div>
-        <p>
-          {t('Первый релиз: коэффициент поддержки (SR) и полная нагрузка (TDR) по 118 районам и стране, 1989–2056 (районы — с 2009 года), 3 сценария × 2 стартовых ряда × 3 варианта пенсионного возраста, год перехода трёх порогов (интервалом на районном уровне — гейт G-3), условная денежная арифметика (CG) с подавлением для пригородов Минска, 12 главных утверждений с классами DATA/CALC/MODEL/INTERPRETATION, 7 проверок валидации.')}
-        </p>
-        <div className="card-foot">
-          <ArtifactDownload release={current} />
-        </div>
-      </div>
-
-      <h2>{t('Состав')}</h2>
-      <pre><code>{`${current.directory}/
-├── README.md                    вопрос, вывод, как воспроизвести
+          {t('. Демографический расчёт по годовой законной границе трудоспособного возраста + условная денежная арифметика; весь итоговый расчёт — стандартная библиотека Python, воспроизведение за секунды.')}
+        </>
+      }
+      current={{
+        date: '2026-07-26',
+        note: t('Первый релиз: коэффициент поддержки (SR) и полная нагрузка (TDR) по 118 районам и стране, 1989–2056 (районы — с 2009 года), 3 сценария × 2 стартовых ряда × 3 варианта пенсионного возраста, год перехода трёх порогов (интервалом на районном уровне — гейт G-3), условная денежная арифметика (CG) с подавлением для пригородов Минска, 12 главных утверждений с классами DATA/CALC/MODEL/INTERPRETATION, 7 проверок валидации.'),
+      }}
+      verification={{
+        install: true,
+        output: `# == 1/3 Расчёт от sources/raw до data/final ==
+# == 2/3 Инварианты данных ==
+# == 3/3 Сверка с заявленными результатами ==
+# Все 16 контрольных метрик воспроизведены в допусках.`,
+      }}
+      contents={`├── README.md                    вопрос, вывод, как воспроизвести
 ├── EXECUTIVE_BRIEF.md           краткий бриф [ДАННЫЕ]/[РАСЧЁТ]/[МОДЕЛЬ]/[ИНТЕРПРЕТАЦИЯ]
 ├── METHODS.md · LIMITATIONS.md · VALIDATION.md
 ├── DATA_DICTIONARY.md · PROVENANCE.md · PREREGISTRATION.md
@@ -53,21 +44,11 @@ export default function PensionArtifactBody() {
 ├── web/public/data/pension.json       полные ряды SR/TDR/crossing/CG — то, что читает страница
 ├── code/run.sh                  единственная точка входа (stdlib, секунды)
 ├── code/verify.py                сверка с checks/expected_results.json
-└── checks/                      инварианты, ожидаемые результаты, контрольные суммы`}</code></pre>
-
-      <h2>{t('Быстрая проверка')}</h2>
-      <pre><code>{`unzip ${current.file} && cd ${current.directory}
-python3 -m venv .venv && . .venv/bin/activate
-python3 -m pip install -r code/requirements.lock
-bash code/run.sh
-# == 1/3 Расчёт от sources/raw до data/final ==
-# == 2/3 Инварианты данных ==
-# == 3/3 Сверка с заявленными результатами ==
-# Все 16 контрольных метрик воспроизведены в допусках.`}</code></pre>
-
+└── checks/                      инварианты, ожидаемые результаты, контрольные суммы`}
+    >
       <p className="hint">
         {t('Годовая законная граница трудоспособного возраста (не константа) — реформа 2017–2022 учтена погодично. Год перехода районов — интервал, а не точная дата (гейт G-3 не пройден на районном уровне). Условная денежная арифметика — не реальные доходы или расходы района: общереспубликанский пенсионный фонд по районам не делится. Полные ограничения — в LIMITATIONS.md пакета и в методблоке страницы.')}
       </p>
-    </div>
+    </ArtifactPage>
   );
 }

@@ -296,6 +296,37 @@ test('Свободно: режим «метры сети на жителя» б�
   await expect(page.locator('.gv-network-note')).toBeVisible();
 });
 
+test('BE: снимок дорог за 2026 не подменяет выбранный прогноз при возврате к сетке', async ({ page }) => {
+  await page.goto(`${PAGE_BE}?metric=network&year=2050&scenario=negative&variant=B`);
+  const slider = page.locator('.gv-range-overlay');
+  const summary = page.locator('.gv-root section').filter({ has: page.locator('small') });
+  const params = () => Object.fromEntries(new URL(page.url()).searchParams);
+  const forecast = { year: '2050', scenario: 'negative', variant: 'B' };
+
+  await expect(slider).toBeDisabled();
+  await expect(slider).toHaveValue('2026');
+  await expect(slider).toHaveAttribute('aria-valuetext', '2026');
+  await expect(page.locator('.gv-year-label')).toHaveText('2026');
+  await expect(page.locator('.gv-slider-zone')).not.toContainText(/2050|мадэль/i);
+  await expect(summary).toContainText('OpenStreetMap (OSM) · 2026');
+  await expect(summary).not.toContainText(/GHS-POP|2050|мадэль/i);
+  await expect(page.locator('.gv-play-row, .gv-scn-switch, .gv-panel')).toHaveCount(0);
+  await expect.poll(params).toMatchObject({ ...forecast, metric: 'network' });
+
+  await page.getByRole('button', { name: 'Людзі ў клетцы' }).click();
+  await expect(slider).toBeEnabled();
+  await expect(slider).toHaveAttribute('aria-valuetext', '2050');
+  await expect(summary).toContainText('Беларусь у 2050 годзе');
+  await expect(summary).toContainText('GHS-POP');
+  await expect(page.getByRole('button', { name: 'негатыўны' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Б — прыгарады/перыферыя' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(params).toMatchObject({ ...forecast, metric: 'pop' });
+
+  await page.getByRole('button', { name: 'Метры сеткі на жыхара' }).click();
+  await expect.poll(params).toMatchObject({ ...forecast, metric: 'network' });
+  await expect(slider).toHaveValue('2026');
+});
+
 test('Свободно: переключение сценария и варианта на 2050 меняет и кадр, и числа в плитках (B-7.2)', async ({ page }) => {
   await gotoFree(page, 'year=2050');
   await expect(page.getByRole('button', { name: 'негативный' })).toBeVisible();

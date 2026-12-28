@@ -32,7 +32,7 @@ export default function LandingBody({ facts }: { facts: LandingFacts }) {
   }, [lang]);
 
   return (
-    <div className="page land">
+    <main className="page land">
       <section className="land-hero">
         <div>
           <p className="land-kicker">{facts.kicker}</p>
@@ -95,6 +95,6 @@ export default function LandingBody({ facts }: { facts: LandingFacts }) {
           <Link href={p('/methodology')} className="btn">{t('Методология')}</Link>
         </div>
       </section>
-    </div>
+    </main>
   );
 }

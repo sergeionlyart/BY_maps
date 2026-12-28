@@ -12,7 +12,7 @@ export default function ResearchIndex() {
   const t = useT();
   const href = useLocalizedHref();
   return (
-    <div className="page research-index">
+    <main className="page research-index">
       <h1>{t('Исследования')}</h1>
       <p className="page-lead">
         {t('Каждое исследование публикуется с методологическим блоком (данные, преобразования, ограничения) и')}{' '}
@@ -37,6 +37,6 @@ export default function ResearchIndex() {
           target="_blank" rel="noreferrer"
         >{t('задании на доработку (TASK_SPEC.md)')}</a>.
       </p>
-    </div>
+    </main>
   );
 }

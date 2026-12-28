@@ -47,7 +47,7 @@ function renderInline(text: string, lang: Lang, key: number): React.ReactNode[] 
   return out;
 }
 
-export default function Markdown({ text }: { text: string }) {
+export default function Markdown({ text, headingOffset = 0 }: { text: string; headingOffset?: 0 | 1 }) {
   const lang = useLang();
   const blocks = useMemo(() => {
     const inline = (value: string, key: number) => renderInline(value, lang, key);
@@ -92,7 +92,7 @@ export default function Markdown({ text }: { text: string }) {
       }
       const h = line.match(/^(#{1,4})\s+(.*)/);
       if (h) {
-        const Tag = (['h1', 'h2', 'h3', 'h4'] as const)[h[1].length - 1];
+        const Tag = (['h1', 'h2', 'h3', 'h4', 'h5'] as const)[h[1].length - 1 + headingOffset];
         const id = h[1].length >= 2 ? slugify(h[2]) : undefined;
         out.push(<Tag key={k++} id={id}>{inline(h[2], k)}</Tag>);
         i++;
@@ -181,7 +181,7 @@ export default function Markdown({ text }: { text: string }) {
       out.push(<p key={k++}>{inline(buf.join(' '), k)}</p>);
     }
     return out;
-  }, [text, lang]);
+  }, [text, lang, headingOffset]);
 
   return <div className="md">{blocks}</div>;
 }

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { altFor } from '@/lib/seo';
 import fs from 'fs';
 import path from 'path';
-import Markdown from '@/components/Markdown';
+import ContentDoc from '@/components/ContentDoc';
 import MethodologyTabs from '@/components/MethodologyTabs';
 import AuthorCard from '@/components/AuthorCard';
 import { loadContent } from '@/lib/content';
@@ -23,12 +23,15 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <div className="page content-page">
-      <article className="content">
-        <Markdown text={overview.body} />
-      </article>
-      <MethodologyTabs method={method} sources={sources} />
-      <AuthorCard variant="callout" lang="be" />
-    </div>
+    <ContentDoc
+      body={overview.body}
+      lang="be"
+      footer={
+        <>
+          <MethodologyTabs method={method} sources={sources} />
+          <AuthorCard variant="callout" lang="be" />
+        </>
+      }
+    />
   );
 }

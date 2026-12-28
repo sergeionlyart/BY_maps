@@ -15,6 +15,7 @@
  *     шторкой, кнопка ▶ в липкой панели времени, длинные блоки свёрнуты.
  *  Расчёт/данные не менялись - те же useMemo, что были в исходном коде. */
 
+import ResearchShell from '@/components/ResearchShell';
 import { useEffect, useMemo, useState } from 'react';
 import { replaceViewParams } from '@/lib/navigation';
 import { useT, useLang } from '@/lib/i18n';
@@ -47,7 +48,7 @@ function readParam(name: string): string | null {
   return new URLSearchParams(window.location.search).get(name);
 }
 
-export default function PensionView() {
+export default function PensionView({ title, lead }: { title: string; lead: string }) {
   const current = releaseFor('pension');
   const t = useT();
   const lang = useLang();
@@ -143,11 +144,17 @@ export default function PensionView() {
 
   const select = (id: string) => { setSelected(id); setHowtoOpen(false); setCardOpen(true); };
 
-  if (!pf || !geo || !content) return <p className="hint">{t('Загрузка данных…')}</p>;
+  const study = (body: React.ReactNode) => (
+    <ResearchShell code="INF-13" slug="pension" title={C.get('title') || title} lead={lead}>
+      {body}
+    </ResearchShell>
+  );
+  if (!pf || !geo || !content) return study(<p className="hint">{t('Загрузка данных…')}</p>);
 
   const entry = pf.territories[selected] ?? pf.territories[DEFAULT_TERRITORY];
   const selId = pf.territories[selected] ? selected : DEFAULT_TERRITORY;
 
+  const countryRatio = (y: number) => ruNum(valueAt(pf.national.sr, pf.years.national, 'as_is', 'base:official', y));
   const counterVars = {
     year,
     policy: t(POLICY_LABEL[policy]),
@@ -155,15 +162,18 @@ export default function PensionView() {
     jumpoff: t(JUMPOFF_LABEL[jumpoff]),
   };
 
-  return (
+  return study(
     <div className="pen-view">
-      {/* 1. Заголовок + лид + переключатель слоя (разд. 5 п.1) */}
+      {/* 1. Подзаголовок + лид + переключатель слоя (разд. 5 п.1) */}
       <header className="pen-header">
-        <h1>{C.get('title')}</h1>
         <p className="pen-subtitle">{C.get('subtitle')}</p>
         <div className="pen-lead">
           {C.has('lead.p1') && <Markdown text={C.get('lead.p1')} />}
-          {C.has('lead.p2') && <Markdown text={fillTemplate(C.get('lead.p2'), { below2046: leadBelow2046?.below ?? '—' })} />}
+          {C.has('lead.p2') && <Markdown text={C.get('lead.p2', {
+            national2009: countryRatio(2009),
+            national2026: countryRatio(2026),
+            below2046: leadBelow2046?.below ?? '—',
+          })} />}
           {C.has('lead.p3') && <Markdown text={C.get('lead.p3')} />}
         </div>
         <div className="pen-layer-toggle" role="group" aria-label={C.get('micro.layer-toggle')}>

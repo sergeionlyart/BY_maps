@@ -898,10 +898,17 @@ body:has(> .mapapp) {
   height: 100dvh;
 }
 body:has(> .mapapp) > .site-nav { width: 100%; flex: none; }
-body:has(> .mapapp) > .sr-only:focus-within {
-  width: 100%; height: auto; clip: auto; white-space: normal;
-  top: var(--nav-h); z-index: 35; background: var(--page);
-  margin: 0; padding: 8px 16px;
+.mapapp-title { flex: none; display: flow-root; }
+.mapapp-title h1 {
+  float: left; font-size: 16px; line-height: 1.5; margin: 0 8px 0 0;
+}
+.mapapp-title summary {
+  width: fit-content; margin-left: auto; line-height: 24px;
+  color: var(--text-link); cursor: pointer; font-size: 14px;
+}
+.mapapp-title p {
+  clear: both; max-height: 18dvh; overflow: auto; margin: 4px 0; padding: 8px 12px;
+  line-height: 1.5; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
 }
 .mapapp {
   display: flex;
@@ -1828,6 +1835,7 @@ a.service-card:hover .sc-cta { text-decoration: underline; }
 /* ---- INF-12 urban-overhang ------------------------------------------ */
 .urban-view section { margin-top: 30px; }
 .urban-view .stat-row { margin-top: 14px; }
+.urban-view .controls .slider-zone { flex: 1 1 240px; }
 .urban-view .limit-list { padding-left: 20px; display: grid; gap: 6px; font-size: 14.5px; }
 .urban-view .attribution { margin-top: 26px; }
 .urban-canvas-wrap { position: relative; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--page); }
@@ -2049,7 +2057,6 @@ a.service-card:hover .sc-cta { text-decoration: underline; }
    Расчёт/данные/архив/методблок не затронуты - это чисто вёрстка и подача. */
 
 .pen-header { margin-bottom: 4px; }
-.pen-header h1 { margin-bottom: 2px; }
 .pen-subtitle { color: var(--muted); font-size: 15px; font-style: italic; margin: 0 0 10px; }
 .pen-lead p { margin: 0 0 8px; line-height: 1.55; }
 .pen-layer-toggle { display: flex; align-items: center; gap: 8px; margin: 10px 0 14px; flex-wrap: wrap; }
@@ -2090,7 +2097,7 @@ a.service-card:hover .sc-cta { text-decoration: underline; }
    (flex-wrap: wrap на родителе), а не сплющивается на месте. */
 .pen-timebar .pen-play,
 .pen-timebar .pen-year { flex: 0 0 auto; white-space: nowrap; }
-.pen-timebar .pyr-slider { flex: 1 1 320px; min-width: 320px; margin: 0; }
+.pen-timebar .pyr-slider { flex: 1 1 320px; min-width: min(320px, 100%); margin: 0; }
 .pen-reduced-motion-note, .pen-play-hint { flex-basis: 100%; margin: 6px 0 0; }
 @media (max-width: 640px) {
   .pen-timebar {
@@ -2103,7 +2110,7 @@ a.service-card:hover .sc-cta { text-decoration: underline; }
 
 /* легенда: компактная (3 словесные подписи) на мобильном, полная - на
    десктопе всегда, на мобильном по тапу (разд. 5 п.5, разд. 6 п.5). */
-.pen-legend-compact { display: none; align-items: center; gap: 4px 10px; font-size: 11.5px; margin-top: 6px; }
+.pen-legend-compact { display: none; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 11.5px; margin-top: 6px; }
 .pen-legend-toggle {
   background: none; border: 1px solid var(--line); border-radius: 8px; color: var(--accent);
   font-size: 11px; padding: 2px 8px; cursor: pointer; min-height: 28px;
@@ -2204,7 +2211,15 @@ a.service-card:hover .sc-cta { text-decoration: underline; }
   /* метки годов слайдера (.pyr-tick) - унаследованы от PyramidView, на
      мобильном были ~37×21px (замер аудита); увеличиваем именно здесь
      (.pen-view-скоуп), Pyramid не трогаем. */
-  .pen-view .pyr-tick { padding: 15px 10px; }
+  .pen-view .pyr-ticks { height: var(--control-44); }
+  .pen-view .pyr-tick { width: var(--control-44); height: var(--control-44); padding: 0; }
+  .pen-view .pyr-zone-model { bottom: 100%; }
+}
+
+@media (max-width: 420px) {
+  /* На узком экране 9 кнопок шире шкалы. Каждая остаётся под своим делением. */
+  .pen-view .pyr-ticks { height: calc(2 * var(--control-44)); }
+  .pen-view .pyr-tick:nth-of-type(even) { top: var(--control-44); }
 }
 
 /* поле «Год рождения» («Найди себя»): базовое правило `select, input {

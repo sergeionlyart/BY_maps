@@ -24,6 +24,7 @@ import { localizedHref, replaceViewParams } from '@/lib/navigation';
 import { useTerritoryNames } from '@/lib/useTerritoryNames';
 import MethodDrawer from './MethodDrawer';
 import GridMap from './grid/GridMap';
+import styles from './PilotViews.module.css';
 import StoryPanel from './grid/StoryPanel';
 import RaionTable from './grid/RaionTable';
 import {
@@ -250,7 +251,10 @@ export default function GridView() {
     return () => window.clearTimeout(timer);
   }, [mode, storyStepIdx, zoomSeqIdx, reducedMotion]);
 
-  const isForecast = year > 2020;
+  // Снимок дорог фиксирован. Год сетки остаётся в состоянии и URL для возврата к прогнозу.
+  const network = metric === 'network';
+  const displayYear = network ? 2026 : year;
+  const isForecast = !network && year > 2020;
   const key = data ? frameKey(year, scenario, variant) : null;
   const frameUrl = data && key && metric !== 'network'
     ? (data.frames[metric === 'density' ? 'density' : 'pop'][key] ?? null)
@@ -296,7 +300,7 @@ export default function GridView() {
 
   async function handleMapClick(lon: number, lat: number, raionId?: string | null) {
     pauseUser();
-    if (!data || mode === 'story') return;
+    if (!data || mode === 'story' || network) return;
     setTerritory(null);
     setCell({ lon, lat, value: null, exact: false, raionId });
     const idx2 = lonLatToCellIndex(lon, lat, data.grid);
@@ -383,63 +387,120 @@ export default function GridView() {
   const islandsFrameUrl = showIslandsOverlay && islandsKey ? (storyData?.islands_frames[islandsKey] ?? null) : null;
   const storyValues = storyData ? buildStoryValues(data, storyData, lang) : {};
 
-  return (
-    <div className="gv-root">
-      <div className="gv-honesty" role="note">
-        <strong>{t('Важно: это не независимый подсчёт людей.')}</strong>{' '}
-        {t('Клетки взяты из открытого набора Европейской комиссии, а итог по каждому району приведён к официальной статистике. Проще говоря: карта надёжно показывает, где внутри района живут люди, но сколько их всего — это по-прежнему официальная цифра, а не наше измерение.')}
-        {' '}
-        {t('Проверка независимым спутниковым сенсором (ночные огни) наши выводы не подтвердила — подробности в конце страницы.')}
-      </div>
+  const be = lang === 'be';
+  // Концентрация рассчитана лишь для отдельных срезов. Для остальных
+  // показываем доступные данные выбранного года и варианта прогноза.
+  const halfArea = key ? storyData?.half_population_area_km2[key] : undefined;
+  const top500 = key ? storyData?.top_cell_concentration[key]?.top500_pct : undefined;
+  const decimal = (n: number, precision: number) => n.toFixed(precision).replace('.', ',');
 
-      <div className="gv-mode-switch" role="tablist" aria-label={t('Режим просмотра')}>
-        <button role="tab" aria-selected={mode === 'story'} className={mode === 'story' ? 'on' : ''}
-          onClick={() => setMode('story')}>
-          {storyContent ? storyContent['nav.mode-story'] : t('История')}
-        </button>
-        <button role="tab" aria-selected={mode === 'free'} className={mode === 'free' ? 'on' : ''}
-          onClick={() => setMode('free')}>
-          {storyContent ? storyContent['nav.mode-free'] : t('Свободно')}
-        </button>
+  return (
+    <div className={`gv-root ${styles.grid}`}>
+      <div className={styles.toolbar}>
+        <div className={`gv-mode-switch ${styles.options}`} role="tablist" aria-label={t('Режим просмотра')}>
+          <button role="tab" aria-selected={mode === 'free'} className={mode === 'free' ? 'on' : ''}
+            onClick={() => setMode('free')}>
+            {storyContent ? storyContent['nav.mode-free'] : t('Свободно')}
+          </button>
+          <button role="tab" aria-selected={mode === 'story'} className={mode === 'story' ? 'on' : ''}
+            onClick={() => setMode('story')}>
+            {storyContent ? storyContent['nav.mode-story'] : t('История')}
+          </button>
+        </div>
         <MethodDrawer slug="grid" />
       </div>
 
-      <GridMap
-        frameUrl={frameUrl}
-        boundsLonLat={frameMeta?.bounds_lonlat ?? null}
-        metric={metric}
-        networkValues={networkValues}
-        reducedMotion={reducedMotion}
-        showBorders={mode === 'free' && showBorders}
-        showCentroidTrack={mode === 'free' && showTrack}
-        centroidTrack={data.national.centroid_track}
-        centroidUpToYear={year}
-        onMapClick={handleMapClick}
-        onTerritoryClick={handleTerritoryClick}
-        adm1={geoLoaded ? geoRef.current!.adm1 : null}
-        adm2={geoLoaded ? geoRef.current!.adm2 : null}
-        zoomBounds={zoomBounds}
-        rule500FrameUrl={storyData ? storyData.rule500_frame : null}
-        showRule500={showRule500}
-        highwaysGeojson={highwaysGeojson}
-        showHighways={showHighways}
-        chernobylZones={storyData?.chernobyl_zone_class ?? null}
-        showChernobyl={showChernobylOverlay}
-        riversGeojson={riversGeojson}
-        showRivers={showRiversOverlay}
-        riverBufferFrameUrl={storyData ? storyData.river_buffer_frame : null}
-        showRiverBuffer={showRiverBuffer}
-        matrixFrameUrl={storyData ? storyData.matrix_frame : null}
-        showMatrix={showMatrix}
-        islandsFrameUrl={islandsFrameUrl}
-        cityLabels={storyData ? storyData.c007_river_distance.cities : null}
-        showCityLabels={showCityLabels}
-        lang={lang}
-      />
-
-      {mode === 'story' && currentStep && (
-        <>
-          {currentStep.scrub && (
+      <div className={styles.gridLayout}>
+        <div className={styles.frame}>
+          <div className={styles.raster}>
+            {mode === 'free' && (
+              <div className={styles.frameHeading}>
+                <span>{metric === 'pop' ? (be ? 'Чалавек на км²' : 'Человек на км²') : t(METRIC_RU[metric])}</span>
+                <strong>{displayYear}</strong>
+              </div>
+            )}
+            <GridMap
+              frameUrl={frameUrl}
+              boundsLonLat={frameMeta?.bounds_lonlat ?? null}
+              metric={metric}
+              networkValues={networkValues}
+              reducedMotion={reducedMotion}
+              showBorders={mode === 'free' && showBorders}
+              showCentroidTrack={mode === 'free' && showTrack}
+              centroidTrack={data.national.centroid_track}
+              centroidUpToYear={year}
+              onMapClick={handleMapClick}
+              onTerritoryClick={handleTerritoryClick}
+              adm1={geoLoaded ? geoRef.current!.adm1 : null}
+              adm2={geoLoaded ? geoRef.current!.adm2 : null}
+              zoomBounds={zoomBounds}
+              rule500FrameUrl={storyData ? storyData.rule500_frame : null}
+              showRule500={showRule500}
+              highwaysGeojson={highwaysGeojson}
+              showHighways={showHighways}
+              chernobylZones={storyData?.chernobyl_zone_class ?? null}
+              showChernobyl={showChernobylOverlay}
+              riversGeojson={riversGeojson}
+              showRivers={showRiversOverlay}
+              riverBufferFrameUrl={storyData ? storyData.river_buffer_frame : null}
+              showRiverBuffer={showRiverBuffer}
+              matrixFrameUrl={storyData ? storyData.matrix_frame : null}
+              showMatrix={showMatrix}
+              islandsFrameUrl={islandsFrameUrl}
+              cityLabels={storyData ? storyData.c007_river_distance.cities : null}
+              showCityLabels={showCityLabels}
+              lang={lang}
+            />
+            {mode === 'free' && metric === 'pop' && frameMeta && (
+              <div className={`gv-legend ${styles.scale}`} aria-label={t('Легенда')}>
+                {[0, 10, 100, 1000, frameMeta.vmax].map((v) => {
+                  // Та же лог-нормировка, что и при генерации кадров в grid_frames.py.
+                  const pos = (Math.log1p(v) / Math.log1p(frameMeta.vmax)) ** frameMeta.gamma;
+                  return (
+                    <span key={v} style={{ left: `${pos * 100}%` }}>
+                      {v}{v === frameMeta.vmax && '+'}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          {mode === 'free' && (
+            <div className="gv-slider-zone">
+              <div className="gv-slider-merged">
+                {network ? (
+                  <div className="gv-slider-bg" aria-hidden="true" />
+                ) : (
+                  <div className="gv-slider-bg" aria-hidden="true">
+                    <div className="gv-slider-observed" style={{ width: `${(ALL_YEARS.indexOf(2020) / (ALL_YEARS.length - 1)) * 100}%` }} />
+                    <div className="gv-slider-model" style={{ width: `${100 - (ALL_YEARS.indexOf(2020) / (ALL_YEARS.length - 1)) * 100}%` }}>
+                      {t('модель')}
+                    </div>
+                    {ALL_YEARS.map((y) => (
+                      <span key={y} className={`gv-slider-node${y > 2020 ? ' model' : ''}`} style={{ left: `${(ALL_YEARS.indexOf(y) / (ALL_YEARS.length - 1)) * 100}%` }} title={String(y)} />
+                    ))}
+                  </div>
+                )}
+                <input
+                  className="gv-range-overlay"
+                  type="range" min={network ? displayYear : 0} max={network ? displayYear : ALL_YEARS.length - 1}
+                  step={1} value={network ? displayYear : idx} disabled={network}
+                  aria-label={t('Год')} aria-valuetext={String(displayYear)}
+                  onChange={(e) => { pauseUser(); setIdx(parseInt(e.target.value, 10)); }}
+                />
+              </div>
+              <div className={styles.years}>
+                {!network && <span>{ALL_YEARS[0]}</span>}
+                <span className="gv-year-label">{displayYear}{isForecast && <span className="urban-badge model">{t('МОДЕЛЬ')}</span>}</span>
+                {!network && <span>{ALL_YEARS[ALL_YEARS.length - 1]} · {t('модель')}</span>}
+              </div>
+              {metric === 'network' && (
+                <p className="hint gv-network-note">{t('Дороги — снимок 2026 года, временной ползунок для этого показателя недоступен.')}</p>
+              )}
+              {!network && snapNotice && <p className="hint gv-snap-notice" role="status">{snapNotice}</p>}
+            </div>
+          )}
+          {mode === 'story' && currentStep?.scrub && (
             <div className="gv-story-play-row">
               <button className="play-btn gv-play-big" onClick={() => {
                 if (!playing && idx >= playEndIdx) setIdx(ALL_YEARS.indexOf(currentStep.scrub!.fromYear));
@@ -450,66 +511,97 @@ export default function GridView() {
               <span className="gv-year-label">{year}{isForecast && <span className="urban-badge model">{t('МОДЕЛЬ')}</span>}</span>
             </div>
           )}
-          <StoryPanel
-            step={storyStepIdx + 1}
-            content={storyContent}
-            values={storyValues}
-            story={storyData}
-            lang={lang}
-            onNext={() => setStoryStepIdx((i) => Math.min(i + 1, STORY_STEPS.length - 1))}
-            onPrev={() => setStoryStepIdx((i) => Math.max(i - 1, 0))}
-            onShare={handleShareStep}
-            showCities={showCities}
-            onToggleCities={() => setShowCities((v) => !v)}
-            scenario={scenario}
-            variant={variant}
-            onScenario={setScenario}
-            onVariant={setVariant}
-            onFreeMode={goFreeMode}
-          />
-          {shareCopied && <p className="hint gv-share-copied" role="status">{t('Ссылка скопирована')}</p>}
-        </>
-      )}
+        </div>
+        {mode === 'story' && currentStep && (
+          <div>
+            <StoryPanel
+              step={storyStepIdx + 1}
+              content={storyContent}
+              values={storyValues}
+              story={storyData}
+              lang={lang}
+              onNext={() => setStoryStepIdx((i) => Math.min(i + 1, STORY_STEPS.length - 1))}
+              onPrev={() => setStoryStepIdx((i) => Math.max(i - 1, 0))}
+              onShare={handleShareStep}
+              showCities={showCities}
+              onToggleCities={() => setShowCities((v) => !v)}
+              scenario={scenario}
+              variant={variant}
+              onScenario={setScenario}
+              onVariant={setVariant}
+              onFreeMode={goFreeMode}
+            />
+            {shareCopied && <p className="hint gv-share-copied" role="status">{t('Ссылка скопирована')}</p>}
+          </div>
+        )}
+        {mode === 'free' && network && (
+          <section className={`${styles.card} ${styles.summary}`}>
+            <h2>{be ? 'Дарожная сетка' : 'Дорожная сеть'} · {displayYear}</h2>
+            <p>{be
+              ? 'Выберыце раён на карце, каб даведацца, колькі кіламетраў дарог прыпадае на тысячу жыхароў.'
+              : 'Выберите район на карте, чтобы узнать, сколько километров дорог приходится на тысячу жителей.'}</p>
+            <small>
+              <b>{be ? 'Крыніца' : 'Источник'}</b>
+              OpenStreetMap (OSM) · {displayYear}
+            </small>
+          </section>
+        )}
+        {mode === 'free' && !network && (
+          <section className={`${styles.card} ${styles.summary}`}>
+            <h2>{be ? `Беларусь у ${year} годзе` : `Беларусь в ${year} году`}</h2>
+            {halfArea != null ? (
+              <p><strong>{fmtInt(halfArea)} км²</strong>
+                {be ? 'Плошча ячэек, дзе жыве палова насельніцтва' : 'Площадь ячеек, где живёт половина населения'}
+              </p>
+            ) : arithDensity != null && (
+              <p><strong>{decimal(arithDensity, 1)}</strong>
+                {be ? 'Сярэдняя шчыльнасць насельніцтва, чалавек на км²' : 'Средняя плотность населения, человек на км²'}
+              </p>
+            )}
+            {below5 != null && (
+              <p><strong>{decimal(below5 * 100, 2)} %</strong>
+                {be ? 'Доля тэрыторыі са шчыльнасцю менш за пяць чалавек на км²' : 'Доля территории с плотностью меньше пяти человек на км²'}
+              </p>
+            )}
+            {top500 != null ? (
+              <p><strong>{decimal(top500, 1)} %</strong>
+                {be ? 'Доля насельніцтва ў 500 самых населеных ячэйках' : 'Доля населения в 500 самых населённых ячейках'}
+              </p>
+            ) : below1 != null && (
+              <p><strong>{decimal(below1 * 100, 2)} %</strong>
+                {be ? 'Доля тэрыторыі са шчыльнасцю менш за аднаго чалавека на км²' : 'Доля территории с плотностью меньше одного человека на км²'}
+              </p>
+            )}
+            <small>
+              <b>{be ? 'Крыніца' : 'Источник'}</b>
+              GHS-POP · сетка 1 × 1 км{isForecast && ` · ${t('модель')} · ${t(SCN_RU[scenario])} ${variant}`}
+            </small>
+          </section>
+        )}
+      </div>
+
+      <div className="gv-honesty" role="note">
+        <strong>{t('Важно: это не независимый подсчёт людей.')}</strong>{' '}
+        {t('Клетки взяты из открытого набора Европейской комиссии, а итог по каждому району приведён к официальной статистике. Проще говоря: карта надёжно показывает, где внутри района живут люди, но сколько их всего — это по-прежнему официальная цифра, а не наше измерение.')}
+        {' '}
+        {t('Проверка независимым спутниковым сенсором (ночные огни) наши выводы не подтвердила — подробности в конце страницы.')}
+      </div>
 
       {mode === 'free' && (
         <>
-          <div className="gv-play-row">
-            <button className="play-btn gv-play-big" onClick={() => {
-              if (!playing && idx >= ALL_YEARS.length - 1) setIdx(0);
-              setPlaying((p) => !p);
-            }} aria-label={playing ? t('пауза') : t('воспроизвести')}>
-              {playing ? '❚❚' : '▶'}
-            </button>
-            <span className="gv-play-label">
-              {playing ? t('❚❚ Пауза') : t('Показать, как менялось — 75 лет за 11 секунд')}
-            </span>
-          </div>
-
-          <div className="gv-slider-zone">
-            <div className="gv-slider-merged">
-              <div className="gv-slider-bg" aria-hidden="true">
-                <div className="gv-slider-observed" style={{ width: `${(ALL_YEARS.indexOf(2020) / (ALL_YEARS.length - 1)) * 100}%` }} />
-                <div className="gv-slider-model" style={{ width: `${100 - (ALL_YEARS.indexOf(2020) / (ALL_YEARS.length - 1)) * 100}%` }}>
-                  {t('модель')}
-                </div>
-                {ALL_YEARS.map((y) => (
-                  <span key={y} className={`gv-slider-node${y > 2020 ? ' model' : ''}`} style={{ left: `${(ALL_YEARS.indexOf(y) / (ALL_YEARS.length - 1)) * 100}%` }} title={String(y)} />
-                ))}
-              </div>
-              <input
-                className="gv-range-overlay"
-                type="range" min={0} max={ALL_YEARS.length - 1} step={1} value={idx}
-                disabled={metric === 'network'}
-                aria-label={t('Год')}
-                onChange={(e) => { pauseUser(); setIdx(parseInt(e.target.value, 10)); }}
-              />
+          {!network && (
+            <div className="gv-play-row">
+              <button className="play-btn gv-play-big" onClick={() => {
+                if (!playing && idx >= ALL_YEARS.length - 1) setIdx(0);
+                setPlaying((p) => !p);
+              }} aria-label={playing ? t('пауза') : t('воспроизвести')}>
+                {playing ? '❚❚' : '▶'}
+              </button>
+              <span className="gv-play-label">
+                {playing ? t('❚❚ Пауза') : t('Показать, как менялось — 75 лет за 11 секунд')}
+              </span>
             </div>
-            <div className="gv-year-label">{year}{isForecast && <span className="urban-badge model">{t('МОДЕЛЬ')}</span>}</div>
-            {metric === 'network' && (
-              <p className="hint gv-network-note">{t('Дороги — снимок 2026 года, временной ползунок для этого показателя недоступен.')}</p>
-            )}
-            {snapNotice && <p className="hint gv-snap-notice" role="status">{snapNotice}</p>}
-          </div>
+          )}
 
           <div className="gv-toolbar">
             <div className="gv-metric-switch" role="group" aria-label={t('Показатель')}>
@@ -574,36 +666,33 @@ export default function GridView() {
             </button>
           </div>
 
-          <div className="gv-legend" aria-label={t('Легенда')}>
-            {metric === 'pop' && (
-              <>
-                <span className="gv-legend-title">{t('людей на км²:')}</span>
-                {['0', '10', '100', '1000', '5000+'].map((v) => <span key={v} className="gv-legend-tick">{v}</span>)}
-                <span className="hint gv-legend-note">{t('шкала нелинейная (γ = 0,92), верх обрезан на 5000 — иначе Минск засветил бы всю палитру')}</span>
-              </>
-            )}
-            {metric === 'density' && frameMeta && (
-              <>
-                {frameMeta.density_classes.map((c) => (
-                  <span key={c.label} className="gv-legend-row">
-                    <span className="gv-legend-swatch" style={{ background: c.color }} />
-                    {t(c.label)} <span className="hint">({c.min}{c.max != null ? `–${c.max}` : '+'} {t('чел/км²')})</span>
-                  </span>
-                ))}
-              </>
-            )}
-            {metric === 'network' && (
-              <>
-                {networkLegendStops().map((s) => (
-                  <span key={s.label} className="gv-legend-row">
-                    <span className="gv-legend-swatch" style={{ background: s.color }} />
-                    {s.label} {t('км/1000 чел.')}
-                  </span>
-                ))}
-                <span className="hint gv-legend-note">{t('снимок OpenStreetMap на 2026 год, истории сети у нас нет')}</span>
-              </>
-            )}
-          </div>
+          {metric === 'pop' ? (
+            <p className="hint gv-legend-note">{t('шкала нелинейная (γ = 0,92), верх обрезан на 5000 — иначе Минск засветил бы всю палитру')}</p>
+          ) : (
+            <div className="gv-legend" aria-label={t('Легенда')}>
+              {metric === 'density' && frameMeta && (
+                <>
+                  {frameMeta.density_classes.map((c) => (
+                    <span key={c.label} className="gv-legend-row">
+                      <span className="gv-legend-swatch" style={{ background: c.color }} />
+                      {t(c.label)} <span className="hint">({c.min}{c.max != null ? `–${c.max}` : '+'} {t('чел/км²')})</span>
+                    </span>
+                  ))}
+                </>
+              )}
+              {metric === 'network' && (
+                <>
+                  {networkLegendStops().map((s) => (
+                    <span key={s.label} className="gv-legend-row">
+                      <span className="gv-legend-swatch" style={{ background: s.color }} />
+                      {s.label} {t('км/1000 чел.')}
+                    </span>
+                  ))}
+                  <span className="hint gv-legend-note">{t('снимок OpenStreetMap на 2026 год, истории сети у нас нет')}</span>
+                </>
+              )}
+            </div>
+          )}
 
           {isForecast && (
             <div className="gv-scn-switch">
@@ -630,39 +719,41 @@ export default function GridView() {
             </div>
           )}
 
-          <div className="gv-panel">
-            <div className="gv-stat">
-              <div className="gv-stat-value">
-                {below5 != null ? fmtPct(below5) : '—'}
-                <TrendBadge t={trendArrow(below5, prevBelow5)} fmt={(d) => `${d > 0 ? '+' : ''}${(d * 100).toFixed(1)} п.п.`} />
+          {!network && (
+            <div className="gv-panel">
+              <div className="gv-stat">
+                <div className="gv-stat-value">
+                  {below5 != null ? fmtPct(below5) : '—'}
+                  <TrendBadge t={trendArrow(below5, prevBelow5)} fmt={(d) => `${d > 0 ? '+' : ''}${(d * 100).toFixed(1)} п.п.`} />
+                </div>
+                <div className="hint">{t('страны, где живёт меньше 5 человек на км² — фактически пустая территория')}{below1 != null ? ` (${t('из них ниже 1')}: ${fmtPct(below1)})` : ''}</div>
               </div>
-              <div className="hint">{t('страны, где живёт меньше 5 человек на км² — фактически пустая территория')}{below1 != null ? ` (${t('из них ниже 1')}: ${fmtPct(below1)})` : ''}</div>
+              <div className="gv-stat">
+                <div className="gv-stat-value">
+                  {pwDensity != null ? fmtInt(pwDensity) : '—'}
+                  <TrendBadge t={trendArrow(pwDensity, prevPw)} fmt={(d) => `${d > 0 ? '+' : ''}${fmtInt(d)}`} />
+                </div>
+                <div className="hint">{t('плотность вокруг среднего жителя — насколько тесно живёт обычный человек')}</div>
+              </div>
+              <div className="gv-stat">
+                <div className="gv-stat-value">
+                  {arithDensity != null ? arithDensity.toFixed(1) : '—'}
+                  <TrendBadge t={trendArrow(arithDensity, prevArith)} fmt={(d) => `${d > 0 ? '+' : ''}${d.toFixed(1)}`} />
+                </div>
+                <div className="hint">{t('если поделить всех жителей на всю площадь страны')}</div>
+              </div>
+              <div className="gv-stat">
+                <div className="gv-stat-value">
+                  {settlement ? fmtInt(settlement.n_components) : '—'}
+                  <TrendBadge t={trendArrow(settlement?.n_components, prevSettlement?.n_components)} fmt={(d) => `${d > 0 ? '+' : ''}${fmtInt(d)}`} />
+                </div>
+                <div className="hint">
+                  {t('отдельных «островов» расселения — связных пятен, где вообще живут люди')}
+                  {settlement ? ` — ${t('крупнейший')}: ${fmtPct(settlement.largest_share_of_pop)} ${t('населения на')} ${fmtPct(settlement.largest_share_of_area)} ${t('площади')}` : ''}
+                </div>
+              </div>
             </div>
-            <div className="gv-stat">
-              <div className="gv-stat-value">
-                {pwDensity != null ? fmtInt(pwDensity) : '—'}
-                <TrendBadge t={trendArrow(pwDensity, prevPw)} fmt={(d) => `${d > 0 ? '+' : ''}${fmtInt(d)}`} />
-              </div>
-              <div className="hint">{t('плотность вокруг среднего жителя — насколько тесно живёт обычный человек')}</div>
-            </div>
-            <div className="gv-stat">
-              <div className="gv-stat-value">
-                {arithDensity != null ? arithDensity.toFixed(1) : '—'}
-                <TrendBadge t={trendArrow(arithDensity, prevArith)} fmt={(d) => `${d > 0 ? '+' : ''}${d.toFixed(1)}`} />
-              </div>
-              <div className="hint">{t('если поделить всех жителей на всю площадь страны')}</div>
-            </div>
-            <div className="gv-stat">
-              <div className="gv-stat-value">
-                {settlement ? fmtInt(settlement.n_components) : '—'}
-                <TrendBadge t={trendArrow(settlement?.n_components, prevSettlement?.n_components)} fmt={(d) => `${d > 0 ? '+' : ''}${fmtInt(d)}`} />
-              </div>
-              <div className="hint">
-                {t('отдельных «островов» расселения — связных пятен, где вообще живут люди')}
-                {settlement ? ` — ${t('крупнейший')}: ${fmtPct(settlement.largest_share_of_pop)} ${t('населения на')} ${fmtPct(settlement.largest_share_of_area)} ${t('площади')}` : ''}
-              </div>
-            </div>
-          </div>
+          )}
 
           <div className="gv-finding" role="note">
             <strong>{t('Два разных ответа на вопрос «насколько плотно живёт Беларусь».')}</strong>
@@ -680,7 +771,7 @@ export default function GridView() {
             </p>
           </div>
 
-          {cell && (
+          {!network && cell && (
             <div className="gv-cell-card" role="status">
               <button className="gv-cell-close" onClick={() => setCell(null)} aria-label={t('закрыть')}>×</button>
               {cell.exact && cell.value != null ? (
@@ -696,13 +787,13 @@ export default function GridView() {
               )}
             </div>
           )}
-          {!cell && !territory && (
+          {!network && !cell && (
             <p className="hint gv-click-hint">
               {t('Нажмите на карту, чтобы узнать, сколько людей живёт в этом квадрате.')}
             </p>
           )}
 
-          {territory && (
+          {network && territory && (
             <div className="gv-cell-card" role="status">
               <button className="gv-cell-close" onClick={() => setTerritory(null)} aria-label={t('закрыть')}>×</button>
               <p>
