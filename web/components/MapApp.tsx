@@ -6,6 +6,7 @@ import type { Metric, MapLevel, RaionMode } from '@/lib/types';
 import type { ForecastFile, ScenarioId, JumpoffId } from '@/lib/forecast';
 import { FORECAST_START, JUMPOFF_LABEL } from '@/lib/forecast';
 import { useMedia } from '@/lib/useMedia';
+import { DISTRICT_SELECTED } from '@/lib/analytics';
 import { replaceViewParams } from '@/lib/navigation';
 import { useMapData } from '@/lib/useMapData';
 import { useDialogFocus } from '@/lib/useDialogFocus';
@@ -123,6 +124,9 @@ export default function MapApp({ children, countryForecast }: { children: React.
   }, [selected, data]);
 
   const select = (id: string | null, open = true) => {
+    if (id && id !== selected && data?.territories[id]?.level === 'raion') {
+      document.dispatchEvent(new Event(DISTRICT_SELECTED));
+    }
     setSelectedId(id);
     if (id) setTab('territory');
     setPanel(id && open ? 'card' : null);
