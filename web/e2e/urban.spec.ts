@@ -72,12 +72,20 @@ test('BE-паритет: /be/research/urban-overhang рендерится и п�
   expect(errors).toEqual([]);
 });
 
-test('мобильный: нет горизонтального скролла', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/research/urban-overhang');
-  await page.waitForTimeout(1200);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(1);
-});
+for (const base of ['', '/be']) {
+  test(base + '/research/urban-overhang · мобильный ползунок помещается на странице', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(base + '/research/urban-overhang');
+    const slider = page.locator('#uf-epoch');
+    await expect(slider).toBeVisible();
+    expect((await slider.boundingBox())!.width).toBeGreaterThanOrEqual(240);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+    await slider.press('Home');
+    await expect(slider).toHaveAttribute('aria-valuetext', '1975');
+    await slider.press('End');
+    await expect(slider).toHaveAttribute('aria-valuetext', '2020');
+  });
+}

@@ -1835,6 +1835,7 @@ a.service-card:hover .sc-cta { text-decoration: underline; }
 /* ---- INF-12 urban-overhang ------------------------------------------ */
 .urban-view section { margin-top: 30px; }
 .urban-view .stat-row { margin-top: 14px; }
+.urban-view .controls .slider-zone { flex: 1 1 240px; }
 .urban-view .limit-list { padding-left: 20px; display: grid; gap: 6px; font-size: 14.5px; }
 .urban-view .attribution { margin-top: 26px; }
 .urban-canvas-wrap { position: relative; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--page); }
