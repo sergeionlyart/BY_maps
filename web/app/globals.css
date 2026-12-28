@@ -1284,10 +1284,10 @@ body:has(> :is(.land, .research-index, .article-page, .district-page)) .analytic
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-:is(.land, .research-index, .site-footer) a {
+:is(.land, .research-index, .district-page, .site-footer) a {
   scroll-margin-block: calc(var(--nav-h) + 10px) 12px;
 }
-:is(.land, .research-index, .site-footer) a:focus-visible {
+:is(.land, .research-index, .district-page, .site-footer) a:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
