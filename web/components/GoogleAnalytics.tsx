@@ -1,5 +1,6 @@
 'use client';
 
+import { listenForActions } from '@/lib/analytics';
 import Script from 'next/script';
 import { useT } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
@@ -17,15 +18,21 @@ export default function GoogleAnalytics() {
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(CONSENT_KEY);
-      if (saved === 'granted' || saved === 'denied') setConsent(saved);
+      // Старое разрешение касалось только посещений. Отказ сохраняем.
+      if (saved === 'granted-v2') setConsent('granted');
+      if (saved === 'denied') setConsent('denied');
     } catch {
       // Если хранилище закрыто, до выбора аналитика остаётся выключенной.
     }
   }, []);
 
+  useEffect(() => {
+    if (consent === 'granted') return listenForActions();
+  }, [consent]);
+
   const chooseConsent = (value: Exclude<Consent, null>) => {
     try {
-      window.localStorage.setItem(CONSENT_KEY, value);
+      window.localStorage.setItem(CONSENT_KEY, value === 'granted' ? 'granted-v2' : value);
     } catch {
       // Решение действует до перезагрузки даже без доступа к localStorage.
     }
@@ -45,7 +52,11 @@ export default function GoogleAnalytics() {
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
               gtag('js', new Date());
-              gtag('config', '${MEASUREMENT_ID}');
+              gtag('config', '${MEASUREMENT_ID}', {
+                page_location: location.origin + location.pathname,
+                allow_google_signals: false,
+                allow_ad_personalization_signals: false
+              });
             `}
           </Script>
         </>
@@ -55,7 +66,7 @@ export default function GoogleAnalytics() {
         <>
           <section className="analytics-consent" aria-label={t('Настройки аналитики')}>
             <p>
-              {t('Разрешить анонимную аналитику посещений? Она помогает улучшать карты и исследования. Рекламные инструменты не используются.')}
+              {t('Разрешить Google Аналитике учитывать просмотры, выбор района, переходы к данным и нажатия на ZIP? Без рекламы.')}
             </p>
             <div className="analytics-consent-actions">
               <button type="button" onClick={() => chooseConsent('denied')}>
