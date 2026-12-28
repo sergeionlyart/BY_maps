@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import GridView from '@/components/GridView';
 import ResearchShell from '@/components/ResearchShell';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   alternates: altFor('/be/research/grid'),
 };
 
-export default function GridPageBe() {
+function GridPageBe() {
   return (
     <ResearchShell
       code="INF-15"
@@ -23,3 +24,5 @@ export default function GridPageBe() {
     </ResearchShell>
   );
 }
+
+export default withMessages('/research/grid', GridPageBe);

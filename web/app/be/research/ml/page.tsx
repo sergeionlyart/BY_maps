@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import MLChallengerView from '@/components/MLChallengerView';
 import ResearchShell from '@/components/ResearchShell';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   alternates: altFor('/be/research/ml'),
 };
 
-export default function MLChallengerPage() {
+function MLChallengerPage() {
   return (
     <ResearchShell
       code="ML"
@@ -23,3 +24,5 @@ export default function MLChallengerPage() {
     </ResearchShell>
   );
 }
+
+export default withMessages('/research/ml', MLChallengerPage);

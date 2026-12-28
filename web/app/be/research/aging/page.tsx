@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import AgingView from '@/components/AgingView';
 import ResearchShell from '@/components/ResearchShell';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   alternates: altFor('/be/research/aging'),
 };
 
-export default function AgingPage() {
+function AgingPage() {
   return (
     <ResearchShell
       code="INF-02"
@@ -23,3 +24,5 @@ export default function AgingPage() {
     </ResearchShell>
   );
 }
+
+export default withMessages('/research/aging', AgingPage);

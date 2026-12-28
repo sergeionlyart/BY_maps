@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import WagesArtifactBody from '@/components/artifacts/WagesArtifactBody';
 import JsonLd from '@/components/JsonLd';
@@ -9,11 +10,13 @@ export const metadata: Metadata = {
   alternates: altFor('/be/artifacts/wages'),
 };
 
-export default function Page() {
+function Page() {
   return (
     <>
       <JsonLd data={artifactDataset('wages', 'be', '/be/artifacts/wages')} />
-      <WagesArtifactBody />
+      <WagesArtifactBody lang="be" />
     </>
   );
 }
+
+export default withMessages('packages', Page);

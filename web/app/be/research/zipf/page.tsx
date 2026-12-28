@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import ZipfView from '@/components/ZipfView';
 import ResearchShell from '@/components/ResearchShell';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   alternates: altFor('/be/research/zipf'),
 };
 
-export default function ZipfPage() {
+function ZipfPage() {
   return (
     <ResearchShell
       code="INF-01"
@@ -23,3 +24,5 @@ export default function ZipfPage() {
     </ResearchShell>
   );
 }
+
+export default withMessages('/research/zipf', ZipfPage);

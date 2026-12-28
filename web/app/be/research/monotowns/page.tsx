@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import MonotownsView from '@/components/MonotownsView';
 import ResearchShell from '@/components/ResearchShell';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   alternates: altFor('/be/research/monotowns'),
 };
 
-export default function MonotownsPage() {
+function MonotownsPage() {
   return (
     <ResearchShell
       code="INF-06"
@@ -23,3 +24,5 @@ export default function MonotownsPage() {
     </ResearchShell>
   );
 }
+
+export default withMessages('/research/monotowns', MonotownsPage);

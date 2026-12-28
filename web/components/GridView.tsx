@@ -108,14 +108,29 @@ function trendArrow(cur: number | null | undefined, prev: number | null | undefi
   return { dir: delta > 0 ? 'up' : 'down', delta };
 }
 
+function useBoundaries(id: 'adm1' | 'adm2', enabled: boolean) {
+  const [geo, setGeo] = useState<GeoJSON.FeatureCollection | null>(null);
+  useEffect(() => {
+    if (!enabled || geo) return;
+    const controller = new AbortController();
+    fetch(`/data/geo/${id}.geojson`, { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error(id);
+        return response.json();
+      })
+      .then(data => { if (!controller.signal.aborted) setGeo(data); })
+      .catch(() => { /* Растр доступен и без границ. При повторном включении запросим снова. */ });
+    return () => controller.abort();
+  }, [enabled, geo, id]);
+  return geo;
+}
+
 export default function GridView() {
   const t = useT();
   const lang = useLang();
   const data = useGridData();
   const storyData = useGridStoryData();
   const storyContent = useGridStoryContent(lang);
-  const geoRef = useRef<{ adm1: GeoJSON.FeatureCollection; adm2: GeoJSON.FeatureCollection } | null>(null);
-  const [geoLoaded, setGeoLoaded] = useState(false);
   const reducedMotion = useReducedMotion();
 
   const [mode, setMode] = useState<'story' | 'free'>('story');
@@ -149,14 +164,11 @@ export default function GridView() {
   const [urlReady, setUrlReady] = useState(false);
   const territoryNames = useTerritoryNames(lang, metric === 'network');
 
-  useEffect(() => {
-    Promise.all([
-      fetch('/data/geo/adm1.geojson').then((r) => r.json()),
-      fetch('/data/geo/adm2.geojson').then((r) => r.json()),
-    ]).then(([adm1, adm2]) => { geoRef.current = { adm1, adm2 }; setGeoLoaded(true); });
-  }, []);
-
   const currentStep = mode === 'story' ? STORY_STEPS[storyStepIdx] : null;
+  // В истории границы районов нужны только для чернобыльского слоя.
+  // В свободном режиме они определяют район по клику на клетку.
+  const adm2 = useBoundaries('adm2', mode === 'free' || currentStep?.overlay === 'chernobyl-zoom');
+  const adm1 = useBoundaries('adm1', mode === 'free' && showBorders);
   const highwaysNeeded = currentStep?.overlay === 'river-buffer' || currentStep?.overlay === 'matrix'
     || (mode === 'free' && showHighwaysFree);
   const highwaysGeojson = useHighwaysGeojson(highwaysNeeded);
@@ -276,16 +288,16 @@ export default function GridView() {
   }, [playing, idx, playEndIdx]);
 
   useEffect(() => {
-    if (!data || metric === 'network') return;
-    for (let d = -2; d <= 3; d++) {
+    if (!playing || !data || metric === 'network') return;
+    for (let d = 1; d <= 2; d++) {
       const i = idx + d;
-      if (i < 0 || i >= ALL_YEARS.length || i === idx) continue;
+      if (i > playEndIdx) break;
       const y = ALL_YEARS[i];
       const k = frameKey(y, scenario, variant);
       const url = data.frames[metric][k];
       if (url) new Image().src = url;
     }
-  }, [data, idx, metric, scenario, variant]);
+  }, [data, idx, metric, scenario, variant, playing, playEndIdx]);
 
   const networkValues = useMemo(() => {
     if (!data) return null;
@@ -339,7 +351,7 @@ export default function GridView() {
     setMetric('pop');
   }
 
-  if (!data) {
+  if (!data || !urlReady) {
     return <p className="hint" role="status">{t('Загрузка данных сетки…')}</p>;
   }
 
@@ -431,8 +443,8 @@ export default function GridView() {
               centroidUpToYear={year}
               onMapClick={handleMapClick}
               onTerritoryClick={handleTerritoryClick}
-              adm1={geoLoaded ? geoRef.current!.adm1 : null}
-              adm2={geoLoaded ? geoRef.current!.adm2 : null}
+              adm1={adm1}
+              adm2={adm2}
               zoomBounds={zoomBounds}
               rule500FrameUrl={storyData ? storyData.rule500_frame : null}
               showRule500={showRule500}

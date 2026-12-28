@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import MigrationArtifactBody from '@/components/artifacts/MigrationArtifactBody';
 import JsonLd from '@/components/JsonLd';
@@ -9,11 +10,13 @@ export const metadata: Metadata = {
   alternates: altFor('/be/artifacts/migration'),
 };
 
-export default function Page() {
+function Page() {
   return (
     <>
       <JsonLd data={artifactDataset('migration', 'be', '/be/artifacts/migration')} />
-      <MigrationArtifactBody />
+      <MigrationArtifactBody lang="be" />
     </>
   );
 }
+
+export default withMessages('packages', Page);

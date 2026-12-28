@@ -1,16 +1,16 @@
 'use client';
 
-import { createContext, useContext, useLayoutEffect } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { languageOf, localizedHref } from './navigation';
-import DICT from './be-dict';
 
 export type Lang = 'ru' | 'be';
 
-/** Перевод строки: ключ — русский оригинал; для be берём из словаря, иначе
- *  честно откатываемся на русский (страница не ломается на пропущенном ключе). */
-export function tr(lang: Lang, s: string): string {
-  return lang === 'be' ? (DICT[s] ?? s) : s;
+type Messages = Record<string, string>;
+const Dictionary = createContext<Messages>({});
+
+export function PageDictionary({ children, messages }: { children: React.ReactNode; messages: Messages }) {
+  return <Dictionary.Provider value={messages}>{children}</Dictionary.Provider>;
 }
 
 const LangContext = createContext<Lang>('ru');
@@ -37,5 +37,6 @@ export function useLocalizedHref() {
 /** Хук для клиентских компонентов: t('Показатель') → бел./рус. */
 export function useT(): (s: string) => string {
   const lang = useLang();
-  return (s: string) => tr(lang, s);
+  const messages = useContext(Dictionary);
+  return useCallback((s: string) => lang === 'be' ? messages[s] ?? s : s, [lang, messages]);
 }

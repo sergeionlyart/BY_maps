@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import ChernobylView from '@/components/ChernobylView';
 import ResearchShell from '@/components/ResearchShell';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   alternates: altFor('/be/research/chernobyl'),
 };
 
-export default function ChernobylPage() {
+function ChernobylPage() {
   return (
     <ResearchShell
       code="INF-07"
@@ -23,3 +24,5 @@ export default function ChernobylPage() {
     </ResearchShell>
   );
 }
+
+export default withMessages('/research/chernobyl', ChernobylPage);

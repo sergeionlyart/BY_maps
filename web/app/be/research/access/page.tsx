@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import AccessView from '@/components/AccessView';
 import ResearchShell from '@/components/ResearchShell';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   alternates: altFor('/be/research/access'),
 };
 
-export default function AccessPage() {
+function AccessPage() {
   return (
     <ResearchShell
       code="INF-04"
@@ -23,3 +24,5 @@ export default function AccessPage() {
     </ResearchShell>
   );
 }
+
+export default withMessages('/research/access', AccessPage);

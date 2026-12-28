@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import MonotownsArtifactBody from '@/components/artifacts/MonotownsArtifactBody';
 import JsonLd from '@/components/JsonLd';
@@ -9,11 +10,13 @@ export const metadata: Metadata = {
   alternates: altFor('/be/artifacts/monotowns'),
 };
 
-export default function Page() {
+function Page() {
   return (
     <>
       <JsonLd data={artifactDataset('monotowns', 'be', '/be/artifacts/monotowns')} />
-      <MonotownsArtifactBody />
+      <MonotownsArtifactBody lang="be" />
     </>
   );
 }
+
+export default withMessages('packages', Page);

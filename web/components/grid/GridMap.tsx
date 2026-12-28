@@ -1,12 +1,19 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { CentroidPoint, Metric } from '@/lib/grid';
 import { networkColor } from '@/lib/grid';
 
 const BOUNDS: [[number, number], [number, number]] = [[22.9, 51.1], [33.0, 56.3]];
+
+const LAYERS = [
+  'grid-frame-layer', 'gv-adm2-fill', 'gv-corridor-fill', 'gv-adm2-line', 'gv-adm1-line',
+  'gv-rule500-layer', 'gv-river-buffer-layer', 'gv-matrix-layer', 'gv-islands-layer',
+  'gv-rivers-line', 'gv-highways-line', 'gv-cities-pts', 'gv-cities-labels',
+  'gv-centroid-line', 'gv-centroid-pts', 'gv-centroid-labels',
+];
 
 const CHERNOBYL_COLOR: Record<number, string> = { 1: '#c0392b', 2: '#d98a3d' };
 
@@ -79,7 +86,7 @@ export default function GridMap({
 }: GridMapProps) {
   const divRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const loadedRef = useRef(false);
+  const [loaded, setLoaded] = useState(false);
   // B-3: обработчик клика регистрируется один раз при монтировании карты -
   // без ref он навсегда захватывает пропсы первого рендера (замыкание),
   // и клик по клетке всегда возвращал бы число года первого рендера
@@ -108,10 +115,9 @@ export default function GridMap({
     map.touchZoomRotate.disableRotation();
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     map.on('load', () => {
-      loadedRef.current = true;
+      setLoaded(true);
       mapRef.current = map;
       map.resize();
-      syncLayers();
     });
     map.on('click', (e) => {
       const feats = map.getLayer('gv-adm2-fill')
@@ -137,29 +143,45 @@ export default function GridMap({
       window.removeEventListener('resize', onWinResize);
       map.remove();
       mapRef.current = null;
-      loadedRef.current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function syncLayers() {
     const map = mapRef.current;
-    if (!map || !loadedRef.current) return;
+    if (!map || !loaded) return;
 
-    if (frameUrl && boundsLonLat) {
-      const [w, s, e, n] = boundsLonLat;
-      const coords: [[number, number], [number, number], [number, number], [number, number]] = [
-        [w, n], [e, n], [e, s], [w, s],
-      ];
-      const src = map.getSource('grid-frame') as maplibregl.ImageSource | undefined;
-      if (src) {
-        src.updateImage({ url: frameUrl, coordinates: coords });
-      } else {
-        map.addSource('grid-frame', { type: 'image', url: frameUrl, coordinates: coords });
-        map.addLayer({ id: 'grid-frame-layer', type: 'raster', source: 'grid-frame',
-          paint: { 'raster-fade-duration': reducedMotion ? 0 : 120 } });
+    // Слои приходят в разном порядке по сети. Оставляем подписи поверх
+    // масок, границы поверх заливок, основной растр внизу даже при позднем ответе.
+    const addLayer = (layer: maplibregl.AddLayerObject) => {
+      const after = LAYERS.slice(LAYERS.indexOf(layer.id) + 1);
+      map.addLayer(layer, after.find(id => map.getLayer(id)));
+    };
+
+    const raster = (id: string, url: string | null, visible: boolean) => {
+      const layer = id + '-layer';
+      if (visible && url && boundsLonLat) {
+        const [w, s, e, n] = boundsLonLat;
+        const coordinates: [[number, number], [number, number], [number, number], [number, number]] =
+          [[w, n], [e, n], [e, s], [w, s]];
+        const src = map.getSource(id) as maplibregl.ImageSource | undefined;
+        if (!src) {
+          map.addSource(id, { type: 'image', url, coordinates });
+          addLayer({ id: layer, type: 'raster', source: id,
+            paint: { 'raster-fade-duration': reducedMotion ? 0 : 120 } });
+        } else if (src.url !== url) {
+          // updateImage прерывает незавершённый запрос даже для того же URL.
+          src.updateImage({ url, coordinates });
+        }
       }
-    }
+      if (map.getLayer(layer)) map.setLayoutProperty(layer, 'visibility', visible ? 'visible' : 'none');
+    };
+
+    raster('grid-frame', frameUrl, true);
+    raster('gv-rule500', rule500FrameUrl, showRule500);
+    raster('gv-river-buffer', riverBufferFrameUrl, showRiverBuffer);
+    raster('gv-matrix', matrixFrameUrl, showMatrix);
+    raster('gv-islands', islandsFrameUrl, !!islandsFrameUrl);
     // «Метры сети на жителя» - снимок одного года, кадров растра нет:
     // хороплет районов рисуется поверх приглушённого (не скрытого)
     // растра последнего просмотренного кадра, для географического контекста.
@@ -170,15 +192,15 @@ export default function GridMap({
 
     if (adm2 && !map.getSource('gv-adm2')) {
       map.addSource('gv-adm2', { type: 'geojson', data: adm2, promoteId: 'id' });
-      map.addLayer({ id: 'gv-adm2-fill', type: 'fill', source: 'gv-adm2',
+      addLayer({ id: 'gv-adm2-fill', type: 'fill', source: 'gv-adm2',
         paint: { 'fill-color': ['coalesce', ['feature-state', 'color'], 'rgba(0,0,0,0)'],
           'fill-opacity': metric === 'network' ? 0.88 : 0 } });
-      map.addLayer({ id: 'gv-adm2-line', type: 'line', source: 'gv-adm2',
+      addLayer({ id: 'gv-adm2-line', type: 'line', source: 'gv-adm2',
         paint: { 'line-color': '#d8d6cc', 'line-width': 0.8, 'line-opacity': showBorders ? 0.85 : 0 } });
     }
     if (adm1 && !map.getSource('gv-adm1')) {
       map.addSource('gv-adm1', { type: 'geojson', data: adm1 });
-      map.addLayer({ id: 'gv-adm1-line', type: 'line', source: 'gv-adm1',
+      addLayer({ id: 'gv-adm1-line', type: 'line', source: 'gv-adm1',
         paint: { 'line-color': '#a3a29a', 'line-width': 1.3, 'line-opacity': showBorders ? 0.9 : 0 } });
     }
     if (map.getLayer('gv-adm2-line')) {
@@ -206,29 +228,10 @@ export default function GridMap({
       }
     }
 
-    // Шаг 2 истории: маска по порогу 500 чел/км² (1975), поверх кадра.
-    if (rule500FrameUrl && boundsLonLat) {
-      const [w, s, e, n] = boundsLonLat;
-      const coords: [[number, number], [number, number], [number, number], [number, number]] = [
-        [w, n], [e, n], [e, s], [w, s],
-      ];
-      const src = map.getSource('gv-rule500') as maplibregl.ImageSource | undefined;
-      if (src) {
-        src.updateImage({ url: rule500FrameUrl, coordinates: coords });
-      } else {
-        map.addSource('gv-rule500', { type: 'image', url: rule500FrameUrl, coordinates: coords });
-        map.addLayer({ id: 'gv-rule500-layer', type: 'raster', source: 'gv-rule500',
-          paint: { 'raster-fade-duration': reducedMotion ? 0 : 120 } });
-      }
-    }
-    if (map.getLayer('gv-rule500-layer')) {
-      map.setLayoutProperty('gv-rule500-layer', 'visibility', showRule500 ? 'visible' : 'none');
-    }
-
     // Шаг 3(-5) истории: слой магистралей.
     if (highwaysGeojson && !map.getSource('gv-highways')) {
       map.addSource('gv-highways', { type: 'geojson', data: highwaysGeojson });
-      map.addLayer({ id: 'gv-highways-line', type: 'line', source: 'gv-highways',
+      addLayer({ id: 'gv-highways-line', type: 'line', source: 'gv-highways',
         paint: { 'line-color': '#e0663f', 'line-width': 1.6, 'line-opacity': 0.85 },
         layout: { 'line-cap': 'round', 'line-join': 'round' } });
     }
@@ -239,75 +242,16 @@ export default function GridMap({
     // v3, шаг 3(-5): слой рек.
     if (riversGeojson && !map.getSource('gv-rivers')) {
       map.addSource('gv-rivers', { type: 'geojson', data: riversGeojson });
-      map.addLayer({ id: 'gv-rivers-line', type: 'line', source: 'gv-rivers',
+      addLayer({ id: 'gv-rivers-line', type: 'line', source: 'gv-rivers',
         paint: { 'line-color': '#3d7fc4', 'line-width': 1.8, 'line-opacity': 0.8 },
-        layout: { 'line-cap': 'round', 'line-join': 'round' } },
-        map.getLayer('gv-highways-line') ? 'gv-highways-line' : undefined);
+        layout: { 'line-cap': 'round', 'line-join': 'round' } });
     }
     if (map.getLayer('gv-rivers-line')) {
       map.setLayoutProperty('gv-rivers-line', 'visibility', showRivers ? 'visible' : 'none');
     }
 
-    // v3, шаг 3: пояса 0-2/2-5 км от реки - маска поверх кадра.
-    if (riverBufferFrameUrl && boundsLonLat) {
-      const [w, s, e, n] = boundsLonLat;
-      const coords: [[number, number], [number, number], [number, number], [number, number]] = [
-        [w, n], [e, n], [e, s], [w, s],
-      ];
-      const src = map.getSource('gv-river-buffer') as maplibregl.ImageSource | undefined;
-      if (src) {
-        src.updateImage({ url: riverBufferFrameUrl, coordinates: coords });
-      } else {
-        map.addSource('gv-river-buffer', { type: 'image', url: riverBufferFrameUrl, coordinates: coords });
-        map.addLayer({ id: 'gv-river-buffer-layer', type: 'raster', source: 'gv-river-buffer',
-          paint: { 'raster-fade-duration': reducedMotion ? 0 : 120 } });
-      }
-    }
-    if (map.getLayer('gv-river-buffer-layer')) {
-      map.setLayoutProperty('gv-river-buffer-layer', 'visibility', showRiverBuffer ? 'visible' : 'none');
-    }
-
-    // v3, шаги 4-5: 4-цветная маска групп река x дорога.
-    if (matrixFrameUrl && boundsLonLat) {
-      const [w, s, e, n] = boundsLonLat;
-      const coords: [[number, number], [number, number], [number, number], [number, number]] = [
-        [w, n], [e, n], [e, s], [w, s],
-      ];
-      const src = map.getSource('gv-matrix') as maplibregl.ImageSource | undefined;
-      if (src) {
-        src.updateImage({ url: matrixFrameUrl, coordinates: coords });
-      } else {
-        map.addSource('gv-matrix', { type: 'image', url: matrixFrameUrl, coordinates: coords });
-        map.addLayer({ id: 'gv-matrix-layer', type: 'raster', source: 'gv-matrix',
-          paint: { 'raster-fade-duration': reducedMotion ? 0 : 120 } });
-      }
-    }
-    if (map.getLayer('gv-matrix-layer')) {
-      map.setLayoutProperty('gv-matrix-layer', 'visibility', showMatrix ? 'visible' : 'none');
-    }
-
-    // v3, шаг 8: острова расселения текущего года (URL меняется по мере
-    // прокрутки - тот же паттерн updateImage, что и у основного кадра).
-    if (islandsFrameUrl && boundsLonLat) {
-      const [w, s, e, n] = boundsLonLat;
-      const coords: [[number, number], [number, number], [number, number], [number, number]] = [
-        [w, n], [e, n], [e, s], [w, s],
-      ];
-      const src = map.getSource('gv-islands') as maplibregl.ImageSource | undefined;
-      if (src) {
-        src.updateImage({ url: islandsFrameUrl, coordinates: coords });
-      } else {
-        map.addSource('gv-islands', { type: 'image', url: islandsFrameUrl, coordinates: coords });
-        map.addLayer({ id: 'gv-islands-layer', type: 'raster', source: 'gv-islands',
-          paint: { 'raster-fade-duration': reducedMotion ? 0 : 120 } });
-      }
-      map.setLayoutProperty('gv-islands-layer', 'visibility', 'visible');
-    } else if (map.getLayer('gv-islands-layer')) {
-      map.setLayoutProperty('gv-islands-layer', 'visibility', 'none');
-    }
-
     // v3: подписи 12 крупнейших городов (с шага 3 и на национальном виде).
-    if (cityLabels && cityLabels.length && !map.getSource('gv-cities')) {
+    if (showCityLabels && cityLabels && cityLabels.length && !map.getSource('gv-cities')) {
       const citiesGeo: GeoJSON.FeatureCollection = {
         type: 'FeatureCollection',
         features: cityLabels.map((c) => ({
@@ -316,17 +260,17 @@ export default function GridMap({
         })),
       };
       map.addSource('gv-cities', { type: 'geojson', data: citiesGeo });
-      map.addLayer({ id: 'gv-cities-pts', type: 'circle', source: 'gv-cities',
+      addLayer({ id: 'gv-cities-pts', type: 'circle', source: 'gv-cities',
         paint: { 'circle-radius': 2.5, 'circle-color': '#2a2a2a', 'circle-stroke-width': 1,
           'circle-stroke-color': '#fff' } });
-      map.addLayer({ id: 'gv-cities-labels', type: 'symbol', source: 'gv-cities',
+      addLayer({ id: 'gv-cities-labels', type: 'symbol', source: 'gv-cities',
         layout: { 'text-field': ['get', 'name'], 'text-size': 10.5, 'text-offset': [0, 0.9],
           'text-anchor': 'top', 'text-font': ['Open Sans Regular'] },
         paint: { 'text-color': '#2a2a2a', 'text-halo-color': '#fff', 'text-halo-width': 1.4 } });
     }
     if (map.getSource('gv-cities')) {
       const src = map.getSource('gv-cities') as maplibregl.GeoJSONSource;
-      if (cityLabels && cityLabels.length) {
+      if (showCityLabels && cityLabels && cityLabels.length) {
         src.setData({
           type: 'FeatureCollection',
           features: cityLabels.map((c) => ({
@@ -367,22 +311,21 @@ export default function GridMap({
       corridorSrc.setData(corridorGeo);
     } else {
       map.addSource('gv-corridor', { type: 'geojson', data: corridorGeo });
-      map.addLayer({ id: 'gv-corridor-fill', type: 'fill', source: 'gv-corridor',
-        paint: { 'fill-color': '#e0663f', 'fill-opacity': 0.14 } },
-        map.getLayer('gv-adm2-line') ? 'gv-adm2-line' : undefined);
+      addLayer({ id: 'gv-corridor-fill', type: 'fill', source: 'gv-corridor',
+        paint: { 'fill-color': '#e0663f', 'fill-opacity': 0.14 } });
     }
     if (trackSrc) {
       trackSrc.setData(trackGeo);
     } else if (track.length) {
       map.addSource('gv-centroid', { type: 'geojson', data: trackGeo });
-      map.addLayer({ id: 'gv-centroid-line', type: 'line', source: 'gv-centroid',
+      addLayer({ id: 'gv-centroid-line', type: 'line', source: 'gv-centroid',
         filter: ['==', ['geometry-type'], 'LineString'],
         paint: { 'line-color': '#e0663f', 'line-width': 2, 'line-dasharray': [1, 1] } });
-      map.addLayer({ id: 'gv-centroid-pts', type: 'circle', source: 'gv-centroid',
+      addLayer({ id: 'gv-centroid-pts', type: 'circle', source: 'gv-centroid',
         filter: ['==', ['geometry-type'], 'Point'],
         paint: { 'circle-radius': 4, 'circle-color': '#e0663f', 'circle-stroke-width': 1.5,
           'circle-stroke-color': '#fff' } });
-      map.addLayer({ id: 'gv-centroid-labels', type: 'symbol', source: 'gv-centroid',
+      addLayer({ id: 'gv-centroid-labels', type: 'symbol', source: 'gv-centroid',
         filter: ['all', ['==', ['geometry-type'], 'Point'], ['==', ['get', 'labeled'], true]],
         layout: { 'text-field': ['get', 'year'], 'text-size': 11, 'text-offset': [0, 1.1], 'text-anchor': 'top' },
         paint: { 'text-color': '#7a3a1f', 'text-halo-color': '#fff', 'text-halo-width': 1.4 } });
@@ -402,7 +345,7 @@ export default function GridMap({
   const prevZoomBounds = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !loadedRef.current) return;
+    if (!map || !loaded) return;
     const zbKey = zoomBounds ? zoomBounds.join(',') : null;
     const trackChanged = showCentroidTrack !== prevShowTrack.current;
     const zoomChanged = zbKey !== prevZoomBounds.current;
@@ -424,7 +367,7 @@ export default function GridMap({
       map.fitBounds(BOUNDS, { padding: 16, duration: 500 });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showCentroidTrack, zoomBounds]);
+  }, [loaded, showCentroidTrack, zoomBounds]);
 
   useEffect(syncLayers);
 

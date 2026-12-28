@@ -1,4 +1,4 @@
-import { publicationFacts } from '@/lib/publicationFacts';
+import { countryForecast, publicationFacts } from '@/lib/publicationFacts';
 import type { Metadata } from 'next';
 import MapApp from '@/components/MapApp';
 import { altFor } from '@/lib/seo';
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <MapApp>
+    <MapApp countryForecast={countryForecast}>
       <header className="mapapp-title">
         <h1>Карта населения · {facts.period}</h1>
         <details>

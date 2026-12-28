@@ -3,7 +3,8 @@ import type { Metadata, Viewport } from 'next';
 import SiteNav from '@/components/SiteNav';
 import Footer from '@/components/Footer';
 import GoogleAnalytics from '@/components/GoogleAnalytics';
-import { LangProvider } from '@/lib/i18n';
+import { messagesFor } from '@/lib/pageMessages';
+import { LangProvider, PageDictionary } from '@/lib/i18n';
 import './globals.css';
 
 const facts = publicationFacts('ru');
@@ -32,10 +33,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ru" suppressHydrationWarning>
       <body>
         <LangProvider>
-          <SiteNav />
-          {children}
-          <Footer />
-          <GoogleAnalytics />
+          <PageDictionary messages={messagesFor('layout')}>
+            <SiteNav />
+            {children}
+            <Footer />
+            <GoogleAnalytics />
+          </PageDictionary>
         </LangProvider>
       </body>
     </html>

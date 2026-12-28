@@ -3,3 +3,5 @@
 # local dev-server / agent config
 .claude/
 /lib/releases.generated.json
+/lib/messages.generated.json
+/public/data/territory-names.json

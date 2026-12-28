@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import GridArtifactBody from '@/components/artifacts/GridArtifactBody';
 import JsonLd from '@/components/JsonLd';
@@ -9,11 +10,13 @@ export const metadata: Metadata = {
   alternates: altFor('/be/artifacts/grid'),
 };
 
-export default function GridArtifactPageBe() {
+function GridArtifactPageBe() {
   return (
     <>
       <JsonLd data={artifactDataset('grid', 'be', '/be/artifacts/grid')} />
-      <GridArtifactBody />
+      <GridArtifactBody lang="be" />
     </>
   );
 }
+
+export default withMessages('packages', GridArtifactPageBe);

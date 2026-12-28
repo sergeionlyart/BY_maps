@@ -135,25 +135,35 @@ export default function ConfidenceMap({
 
   /* --- контур страны из adm1.geojson (внешние и внутренние кольца) --- */
   useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
     let alive = true;
-    fetch('/data/geo/adm1.geojson')
-      .then((r) => r.json())
-      .then((g: { features?: { geometry?: { type: string; coordinates: unknown } }[] }) => {
-        if (!alive) return;
-        const out: Ring[] = [];
-        for (const f of g.features ?? []) {
-          const geom = f.geometry;
-          if (!geom) continue;
-          const polys: unknown[] =
-            geom.type === 'Polygon' ? [geom.coordinates]
-            : geom.type === 'MultiPolygon' ? (geom.coordinates as unknown[])
-            : [];
-          for (const poly of polys) for (const ring of poly as Ring[]) out.push(ring as Ring);
-        }
-        setRings(out);
-      })
-      .catch(() => { if (alive) setRings([]); });
-    return () => { alive = false; };
+    function load() {
+      fetch('/data/geo/adm1.geojson')
+        .then((r) => r.json())
+        .then((g: { features?: { geometry?: { type: string; coordinates: unknown } }[] }) => {
+          if (!alive) return;
+          const out: Ring[] = [];
+          for (const f of g.features ?? []) {
+            const geom = f.geometry;
+            if (!geom) continue;
+            const polys: unknown[] =
+              geom.type === 'Polygon' ? [geom.coordinates]
+              : geom.type === 'MultiPolygon' ? (geom.coordinates as unknown[])
+              : [];
+            for (const poly of polys) for (const ring of poly as Ring[]) out.push(ring as Ring);
+          }
+          setRings(out);
+        })
+        .catch(() => { if (alive) setRings([]); });
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      load();
+    }, { rootMargin: '400px' });
+    observer.observe(el);
+    return () => { alive = false; observer.disconnect(); };
   }, []);
 
   /* фактическая ширина отрисовки — для перевода координат viewBox в пиксели тултипа */

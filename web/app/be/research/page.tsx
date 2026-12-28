@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import { publicationFacts } from '@/lib/publicationFacts';
 import type { Metadata } from 'next';
 import { altFor } from '@/lib/seo';
@@ -10,6 +11,8 @@ export const metadata: Metadata = {
   alternates: altFor('/be/research'),
 };
 
-export default function ResearchPage() {
+function ResearchPage() {
   return <ResearchIndex />;
 }
+
+export default withMessages('/research', ResearchPage);

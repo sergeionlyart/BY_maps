@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import ForecastArtifactBody from '@/components/artifacts/ForecastArtifactBody';
 import JsonLd from '@/components/JsonLd';
@@ -9,11 +10,13 @@ export const metadata: Metadata = {
   alternates: altFor('/be/artifacts/forecast'),
 };
 
-export default function Page() {
+function Page() {
   return (
     <>
       <JsonLd data={artifactDataset('forecast', 'be', '/be/artifacts/forecast')} />
-      <ForecastArtifactBody />
+      <ForecastArtifactBody lang="be" />
     </>
   );
 }
+
+export default withMessages('packages', Page);

@@ -28,9 +28,9 @@ function useResource<T>(load: (options: RequestInit) => Promise<T>, enabled = tr
   return { value, failed: enabled && failed, loading: enabled && !failed && value === null, retry };
 }
 
-export function useMapData(showBorder: boolean) {
+export function useMapData(showBorder: boolean, needForecast: boolean) {
   const base = useResource(loadBaseMap);
-  const forecast = useResource(loadForecast);
+  const forecast = useResource(loadForecast, needForecast && base.value !== null);
   const border = useResource(loadBorder, showBorder && base.value !== null);
 
   const geo = useMemo(() => base.value && ({

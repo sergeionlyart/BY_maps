@@ -10,6 +10,14 @@ const dataDir = join(process.cwd(), 'public', 'data');
 const data: DataFile = JSON.parse(readFileSync(join(dataDir, 'data.json'), 'utf8'));
 const forecast: ForecastFile = JSON.parse(readFileSync(join(dataDir, 'forecast.json'), 'utf8'));
 
+// Карточка страны показывает веер даже на историческом годе.
+// Для неё достаточно одного ряда. Полный прогноз нужен по выбору пользователя.
+export const countryForecast: ForecastFile = {
+  ...forecast,
+  territories: { BY: forecast.territories.BY },
+  adjusted: undefined,
+};
+
 const migration = JSON.parse(readFileSync(join(dataDir, 'migration.json'), 'utf8')) as {
   ladder: { years: number[]; tiers: { rural: number[] } };
   external: { euStock: Record<string, number>; interval: { low: number; high: number }; timeline: { years: number[] } };

@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import { altFor } from '@/lib/seo';
 import fs from 'fs';
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
   alternates: altFor('/be/methodology'),
 };
 
-export default function Page() {
+function Page() {
   return (
     <ContentDoc
       body={overview.body}
@@ -35,3 +36,5 @@ export default function Page() {
     />
   );
 }
+
+export default withMessages('/methodology', Page);

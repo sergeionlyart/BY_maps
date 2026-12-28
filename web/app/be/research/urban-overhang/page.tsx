@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import UrbanOverhangView from '@/components/urban/UrbanOverhangView';
 import ResearchShell from '@/components/ResearchShell';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
     'Спадарожнікавы шэраг забудовы GHSL 1975–2020 супраць шэрагаў насельніцтва 94 гарадоў Беларусі: дзе назапашаны фонд на жыхара расце пры скарачэнні жыхароў, як актыўнасць зрушваецца з ядра на край і колькі дарог прыпадае на тысячу жыхароў.',
 };
 
-export default function UrbanOverhangPageBe() {
+function UrbanOverhangPageBe() {
   return (
     <ResearchShell
       code="INF-12"
@@ -23,3 +24,5 @@ export default function UrbanOverhangPageBe() {
     </ResearchShell>
   );
 }
+
+export default withMessages('/research/urban-overhang', UrbanOverhangPageBe);

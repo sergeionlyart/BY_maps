@@ -5,6 +5,7 @@ import { useT } from '@/lib/i18n';
 
 interface Props {
   year: number;
+  pendingYear?: number | null;
   range: [number, number];
   censusYears: number[];
   /** Год начала прогнозной зоны (визуально отделяется штриховкой). */
@@ -12,7 +13,7 @@ interface Props {
   onChange: (y: number) => void;
 }
 
-export default function TimeBar({ year, range, censusYears, forecastStart, onChange }: Props) {
+export default function TimeBar({ year, pendingYear, range, censusYears, forecastStart, onChange }: Props) {
   const t = useT();
   const [playing, setPlaying] = useState(false);
   const raf = useRef<number>(0);
@@ -53,6 +54,7 @@ export default function TimeBar({ year, range, censusYears, forecastStart, onCha
       </button>
       <div className="year-display">
         {year}
+        {pendingYear != null && <span className="forecast-flag" role="status">{t('Загрузка…')}</span>}
         {forecastStart != null && year > forecastStart && (
           <span className="forecast-flag">{t('прогноз')}</span>
         )}
@@ -70,7 +72,7 @@ export default function TimeBar({ year, range, censusYears, forecastStart, onCha
           min={range[0]}
           max={range[1]}
           step={1}
-          value={year}
+          value={pendingYear ?? year}
           onChange={(e) => onChange(+e.target.value)}
           aria-label={t('год')}
         />

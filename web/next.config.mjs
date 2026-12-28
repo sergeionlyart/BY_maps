@@ -1,4 +1,4 @@
-import './scripts/prepare-releases.mjs';
+import './scripts/prepare-site.mjs';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

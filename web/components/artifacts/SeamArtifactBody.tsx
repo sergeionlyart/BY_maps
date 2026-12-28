@@ -1,12 +1,10 @@
-'use client';
-
 import ArtifactPage from './ArtifactPage';
-import { useT, useLang } from '@/lib/i18n';
+import { translateFor } from '@/lib/pageMessages';
 import { SEAM, SEAM_DESCRIPTION, SEAM_MODEL_NOTE } from '@/lib/seam';
 
-export default function SeamArtifactBody() {
-  const t = useT();
-  const be = useLang() === 'be';
+export default function SeamArtifactBody({ lang = 'ru' }: { lang?: 'ru' | 'be' }) {
+  const t = translateFor(lang);
+  const be = lang === 'be';
   return (
     <ArtifactPage
       slug="seam"

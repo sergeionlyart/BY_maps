@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import PensionView from '@/components/PensionView';
 import { authors, altFor } from '@/lib/seo';
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
     'Колькі працуючых прыпадае на аднаго чалавека старэйшага за працаздольны ўзрост — па кожным з 118 раёнаў Беларусі, 2009–2056: карта, сцэнарыі, тры варыянты пенсійнага ўзросту, «знайдзі сябе».',
 };
 
-export default function PensionPageBe() {
+function PensionPageBe() {
   return (
     <PensionView
       title="Хто каго ўтрымлівае"
@@ -18,3 +19,5 @@ export default function PensionPageBe() {
     />
   );
 }
+
+export default withMessages('/research/pension', PensionPageBe);

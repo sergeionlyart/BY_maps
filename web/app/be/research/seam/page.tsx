@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import type { Metadata } from 'next';
 import SeamView from '@/components/SeamView';
 import ResearchShell from '@/components/ResearchShell';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   alternates: altFor('/be/research/seam'),
 };
 
-export default function SeamPageBe() {
+function SeamPageBe() {
   return (
     <ResearchShell
       code="INF-20"
@@ -23,3 +24,5 @@ export default function SeamPageBe() {
     </ResearchShell>
   );
 }
+
+export default withMessages('/research/seam', SeamPageBe);

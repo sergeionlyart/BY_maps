@@ -1,3 +1,4 @@
+import { withMessages } from '@/lib/pageMessages';
 import { publicationFacts } from '@/lib/publicationFacts';
 import type { Metadata } from 'next';
 import LandingBody from '@/components/LandingBody';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   alternates: altFor('/be'),
 };
 
-export default function Page() {
+function Page() {
   return (
     <>
       <JsonLd data={[webSiteJsonLd('be', facts.title), organizationJsonLd()]} />
@@ -19,3 +20,5 @@ export default function Page() {
     </>
   );
 }
+
+export default withMessages('/', Page);

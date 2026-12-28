@@ -1,7 +1,5 @@
-'use client';
-
 import ArtifactPage from './ArtifactPage';
-import { useT, useLang } from '@/lib/i18n';
+import { translateFor } from '@/lib/pageMessages';
 
 // Подробности выпусков нужны только этой странице. Обе локали храним рядом.
 const notes = {
@@ -47,9 +45,8 @@ const notes = {
   },
 };
 
-export default function GridArtifactBody() {
-  const t = useT();
-  const lang = useLang();
+export default function GridArtifactBody({ lang = 'ru' }: { lang?: 'ru' | 'be' }) {
+  const t = translateFor(lang);
   return (
     <ArtifactPage
       slug="grid"
