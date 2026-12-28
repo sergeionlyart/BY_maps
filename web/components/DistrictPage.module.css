@@ -1,0 +1,78 @@
+.page {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+}
+.page h1 {
+  margin: var(--space-16) 0 var(--space-24);
+  font-size: clamp(28px, 4vw, 42px);
+  letter-spacing: -.03em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-24);
+  align-items: center;
+}
+.label, .summary figcaption, .page caption {
+  color: var(--ink-2);
+  margin: 0;
+  font-size: 14px;
+}
+.summary strong {
+  font-size: clamp(36px, 5vw, 48px);
+  letter-spacing: -.035em;
+  line-height: 1.25;
+}
+.summary figure {
+  margin: 0;
+  padding: var(--space-16);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  border-radius: var(--radius-12);
+}
+.summary svg { display: block; width: 100%; font-size: 14px; fill: var(--ink-2); }
+.page a:global(.btn) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-44);
+  text-decoration: none;
+  padding: var(--space-8) var(--space-16);
+  font-size: 15px;
+}
+.page a:hover { text-decoration: underline; }
+.comparison {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-12);
+}
+.comparison div {
+  padding: var(--space-16);
+  background: var(--tint);
+  border-radius: var(--radius-12);
+}
+.comparison dt { color: var(--ink-2); font-size: 14px; }
+.comparison dd { font-size: 26px; font-weight: 650; margin: 0; }
+.page table { width: 100%; border-collapse: collapse; }
+.page caption { text-align: left; padding-bottom: var(--space-8); }
+.page th, .page td {
+  border-bottom: 1px solid var(--border);
+  padding: var(--space-8) var(--space-12);
+  text-align: left;
+}
+.page tr > :nth-child(n+3) { text-align: right; }
+.page thead { background: var(--surface-2); }
+.page tbody tr:hover { background: var(--tint); }
+@media (max-width: 700px) {
+  .summary { grid-template-columns: 1fr; gap: var(--space-16); }
+  .summary figure { padding: var(--space-12); }
+  .comparison div { padding: var(--space-12); }
+  .comparison dd { font-size: 22px; }
+  .page table { font-size: 14px; }
+  .page th, .page td { padding: var(--space-8) var(--space-4); }
+}
+@media (max-width: 380px) {
+  .comparison { grid-template-columns: 1fr; }
+  .page table { font-size: 13px; }
+}

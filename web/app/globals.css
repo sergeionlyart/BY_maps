@@ -1167,12 +1167,12 @@ body:has(> .mapapp) > .site-nav { width: 100%; flex: none; }
 
 /* До выбора аналитики оставляем место под уведомлением и для Tab,
    и в конце страницы. На карте у баннера собственная строка. */
-html:has(body > :is(.land, .research-index, .article-page) ~ .analytics-consent) {
+html:has(body > :is(.land, .research-index, .article-page, .district-page) ~ .analytics-consent) {
   --consent-height: min(15rem, 42dvh);
   --consent-gap: max(16px, env(safe-area-inset-bottom));
   scroll-padding-bottom: calc(var(--consent-height) + var(--consent-gap) + 8px);
 }
-body:has(> :is(.land, .research-index, .article-page)) .analytics-consent {
+body:has(> :is(.land, .research-index, .article-page, .district-page)) .analytics-consent {
   position: sticky;
   width: calc(100% - 32px);
   max-height: var(--consent-height);
@@ -1337,6 +1337,28 @@ body:has(> :is(.land, .research-index, .article-page)) .analytics-consent {
 .research-card .card-title { margin: var(--space-32) 0 var(--space-8); font-size: 20px; line-height: 1.3; }
 .research-card p { margin: 0 0 var(--space-24); font-size: 14px; line-height: 1.5; }
 .research-card .card-foot { margin-top: auto; font-size: 15px; font-weight: 600; color: var(--text-link); }
+.land-districts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-12);
+}
+.land-districts a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: var(--control-48);
+  padding: var(--space-12) var(--space-16);
+  border-block: 1px solid var(--grid);
+  color: var(--text-link);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.land-districts a:hover { background: var(--tint); text-decoration: underline; }
+@container landing (max-width: 640px) {
+  .land-districts { grid-template-columns: 1fr; gap: 0; }
+  .land-districts a + a { border-top: 0; }
+}
 .land-verify {
   display: flex;
   justify-content: space-between;

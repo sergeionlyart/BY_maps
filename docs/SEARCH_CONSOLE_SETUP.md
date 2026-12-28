@@ -9,7 +9,7 @@
 
 ```bash
 curl -i https://by-population-maps.vercel.app/robots.txt      # 200, text/plain, строка Sitemap:
-curl -i https://by-population-maps.vercel.app/sitemap.xml      # 200, application/xml, 84 URL (42 RU + 42 BE)
+curl -i https://by-population-maps.vercel.app/sitemap.xml      # 200, application/xml, 90 URL (45 RU + 45 BE)
 ```
 
 ---

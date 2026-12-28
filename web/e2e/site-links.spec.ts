@@ -48,7 +48,8 @@ test('диагностика ошибок экспорта указывает а
   expect(sitemap(snapshot.entries.map(e => e === entry ? { ...e, languages: [] } : e)))
     .toThrow(path + ' — hreflang в sitemap');
   const pages = snapshot.pages.map(p => ({
-    ...p, links: p.links.filter(a => a.href !== path || a.languageSwitch),
+    // Вход из очерка содержит ?sel. Изолируем весь маршрут, включая ссылки с параметрами.
+    ...p, links: p.links.filter(a => a.languageSwitch || new URL(a.href, absUrl(p.path)).pathname !== path),
   }));
   expect(() => checkExport({ ...snapshot, pages }, files)).toThrow(path + ' — нет пути по ссылкам от /be');
 });

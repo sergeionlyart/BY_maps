@@ -9,6 +9,7 @@ import LandingIndicators from '@/components/LandingIndicators';
 import ResearchCard from '@/components/ResearchCard';
 import AuthorCard from '@/components/AuthorCard';
 import { useT, useLang, useLocalizedHref } from '@/lib/i18n';
+import { districts } from '@/lib/districts';
 import { localizedHref } from '@/lib/navigation';
 
 const highlights: Record<string, string> = {
@@ -58,6 +59,15 @@ export default function LandingBody({ facts }: { facts: LandingFacts }) {
         <div className="cards research-cards">
           {featured.map(entry => (
             <ResearchCard key={entry.slug} entry={entry} heading="h3" question={highlights[entry.slug]} />
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <h2>{lang === 'be' ? 'Насельніцтва раёнаў' : 'Население районов'}</h2>
+        <div className="land-districts">
+          {districts.map(d => (
+            <Link key={d.slug} href={p('/districts/' + d.slug)}>{d[lang]} <span aria-hidden="true">→</span></Link>
           ))}
         </div>
       </section>

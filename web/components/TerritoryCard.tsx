@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useLang, useT } from '@/lib/i18n';
 import { territoryName } from '@/lib/territoryName';
+import { districts } from '@/lib/districts';
 import { localizedHref } from '@/lib/navigation';
 import type { DataFile, Territory, RaionMode } from '@/lib/types';
 import type { ForecastFile, ScenarioId, JumpoffId } from '@/lib/forecast';
@@ -64,6 +65,7 @@ export default function TerritoryCard({ data, forecast, scenario = 'base', jumpo
   }, [isRaion, chernobylIds]);
   if (!t) return <p className="hint">{tl('Выберите территорию на карте.')}</p>;
 
+  const profile = districts.find(d => 'r-' + d.slug === t.id);
   const context = { data, forecast, scenario, jumpoff, raionMode };
   const without = excludesCenters(t, raionMode);
   // исторические плитки не выходят за границу факта (прогноз - отдельной плиткой)
@@ -285,6 +287,11 @@ export default function TerritoryCard({ data, forecast, scenario = 'base', jumpo
             {tl('центр:')} {territoryName(c, lang)}
           </button>
         ))}
+        {profile && (
+          <a className="btn" href={localizedHref('/districts/' + profile.slug, lang)}>
+            {lang === 'be' ? 'Насельніцтва раёна па гадах' : 'Население района по годам'}
+          </a>
+        )}
         {isRaion && (
           <>
             <a className="btn" href={researchHref('aging')}>INF-02: {tl('старение района')}</a>
