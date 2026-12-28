@@ -1,0 +1,77 @@
+.artifacts {
+  overflow-wrap: anywhere;
+}
+
+.artifacts :global(.card-code) {
+  color: var(--text-muted);
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.artifacts :global(.card) p {
+  margin: var(--space-12) 0 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.release + .release {
+  margin-top: var(--space-12);
+}
+
+.artifacts .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-16);
+  font-size: 14px;
+}
+
+.actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-44);
+  max-width: 100%;
+  color: var(--text-link);
+  text-underline-offset: 3px;
+}
+
+.actions a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.actions a[download] {
+  font-variant-numeric: tabular-nums;
+}
+
+.current a[download] {
+  padding: var(--space-8) var(--space-12);
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: var(--radius-8);
+  text-decoration: none;
+}
+
+.current a[download]:hover {
+  text-decoration: underline;
+}
+
+.artifacts h2[id] {
+  scroll-margin-top: var(--space-80);
+}
+
+.catalog :global(.card) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.catalog .actions {
+  margin-top: auto;
+  padding-top: var(--space-8);
+}
+
+.catalog a[download] {
+  width: 100%;
+}

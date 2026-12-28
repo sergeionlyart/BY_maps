@@ -7,6 +7,8 @@
 import Link from 'next/link';
 import { releaseFor, resolveDownloadLinks } from '@/lib/releases';
 import Markdown from '@/components/Markdown';
+import StudyBrief from '@/components/StudyBrief';
+import styles from './StudyBrief.module.css';
 import PyramidView from '@/components/PyramidView';
 import AuthorCard from '@/components/AuthorCard';
 import { useT, useLang, useLocalizedHref } from '@/lib/i18n';
@@ -19,12 +21,12 @@ export default function PyramidBody({ parsed }: {
   const lang = useLang();
   const p = useLocalizedHref();
   return (
-    <div className="page">
-      <div className="page-breadcrumb">
+    <main className={`page ${styles.study}`}>
+      <div className={`page-breadcrumb ${styles.crumb}`}>
         <Link href={p('/')}>{t('Главная')}</Link> · INF-11 ·{' '}
         <Link href={p('/artifacts/pyramid')}>{t('пакет')} v{releaseFor('pyramid').version}</Link>
       </div>
-      <h1>{parsed.heading}</h1>
+      <StudyBrief slug="pyramid" title={parsed.heading} />
       <div className="page-lead md">
         <Markdown text={parsed.intro} />
       </div>
@@ -37,6 +39,6 @@ export default function PyramidBody({ parsed }: {
         </p>
       </div>
       <AuthorCard variant="compact" lang={lang} />
-    </div>
+    </main>
   );
 }

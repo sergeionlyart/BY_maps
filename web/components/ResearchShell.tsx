@@ -4,23 +4,15 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import AuthorCard from '@/components/AuthorCard';
 import JsonLd from '@/components/JsonLd';
+import StudyBrief from '@/components/StudyBrief';
+import { studyGuide } from '@/lib/studyBrief';
 import { articleJsonLd } from '@/lib/seo';
 import { releasesForPage } from '@/lib/releases';
-import { localizedHref } from '@/lib/navigation';
-import { useT, useLang } from '@/lib/i18n';
+import { useT, useLang, useLocalizedHref } from '@/lib/i18n';
+import styles from './StudyBrief.module.css';
 
-/** Клиентская оболочка страницы исследования: хлебные крошки + заголовок +
- *  лид + вьюшка + карточка автора. Русские строки идут через t(); язык — из
- *  маршрута (useLang). Один и тот же компонент рендерит и RU (/research/*),
- *  и BE (/be/research/*) — различие даёт словарь + языковой контекст. */
 export default function ResearchShell({
-  code,
-  slug,
-  studyVersion,
-  title,
-  lead,
-  hideHeader,
-  children,
+  code, slug, studyVersion, title, lead, children,
 }: {
   code: string;
   /** Идентификатор маршрута, в том числе ml для пакета mlchallenger. */
@@ -29,20 +21,43 @@ export default function ResearchShell({
   studyVersion?: string;
   title: string;
   lead: string;
-  /** Скрыть <h1>/лид оболочки, когда вьюшка сама рисует заголовок и лид
-   *  (INF-13: два слоя текста, переключатель «Просто/Профессионально» -
-   *  title/lead всё равно идут в JsonLd/SEO). Опционально, по умолчанию
-   *  false - остальные страницы исследований не затронуты. */
-  hideHeader?: boolean;
   children: React.ReactNode;
 }) {
   const t = useT();
   const lang = useLang();
   const pathname = usePathname();
+  const p = useLocalizedHref();
   const be = lang === 'be';
   const [current, related] = releasesForPage(slug);
+  const guide = studyGuide(slug, lang);
+  const back = <Link href={p('/research')}>← {t('Исследования')}</Link>;
+  const downloads = (
+    <div className={`page-breadcrumb ${styles.crumb} ${guide ? styles.package : ''}`}>
+      {!guide && <>{back} / {code} · </>}
+      {studyVersion && `${be ? 'даследаванне' : 'исследование'} v${studyVersion} · `}
+      <Link href={p('/artifacts/' + slug)}>{t('пакет')} v{current.version}</Link>
+      {guide && <span>{be ? 'Даныя, код і праверка разлікаў' : 'Данные, код и проверка расчётов'}</span>}
+      <span className={guide ? 'controls' : undefined}>
+        <a href={current.href} download>
+          {be ? 'Спампаваць ZIP' : 'Скачать ZIP'} · {current.sizeLabel}
+        </a>
+      </span>
+      {related && (
+        <a href={related.href} download>
+          {t('Связанный пакет: расхождение свет/статистика')} v{related.version} (ZIP, {related.sizeLabel})
+        </a>
+      )}
+    </div>
+  );
+  const intro = slug !== 'pension' && (
+    <details className={styles.intro}>
+      <summary>{be ? 'Пра даследаванне' : 'Об исследовании'}</summary>
+      <p className="page-lead">{t(lead)}</p>
+    </details>
+  );
+
   return (
-    <div className="page page-wide">
+    <main className={`page page-wide ${styles.study} ${guide ? styles.wide : ''}`}>
       <JsonLd
         data={articleJsonLd({
           title: t(title),
@@ -52,33 +67,21 @@ export default function ResearchShell({
           scholarly: true,
         })}
       />
-      <div className="page-breadcrumb">
-        <Link href={localizedHref('/research', lang)}>{t('Исследования')}</Link>
-        {' · '}{code}
-        {studyVersion && ` · ${be ? 'даследаванне' : 'исследование'} v${studyVersion}`}
-        {' · '}
-        <Link href={localizedHref('/artifacts/' + slug, lang)}>{t('пакет')} v{current.version}</Link>
-        {' · '}
-        <a href={current.href} download>
-          {be ? 'Спампаваць ZIP' : 'Скачать ZIP'} ({current.sizeLabel})
-        </a>
-        {related && (
+      {!guide && downloads}
+      <StudyBrief slug={slug} title={t(title)} breadcrumb={guide && <>{back} / {code} ·</>}>
+        {guide && (
           <>
-            {' · '}
-            <a href={related.href} download>
-              {t('Связанный пакет: расхождение свет/статистика')} v{related.version} (ZIP, {related.sizeLabel})
-            </a>
+            {children}
+            <div className={styles.guide}>
+              <h2>{guide.heading}</h2>
+              <p>{guide.text}</p>
+            </div>
           </>
         )}
-      </div>
-      {!hideHeader && (
-        <>
-          <h1>{t(title)}</h1>
-          <p className="page-lead">{t(lead)}</p>
-        </>
-      )}
-      {children}
+      </StudyBrief>
+      {intro}
+      {guide ? downloads : children}
       <AuthorCard variant="compact" lang={lang} />
-    </div>
+    </main>
   );
 }

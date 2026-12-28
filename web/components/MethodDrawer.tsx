@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useT, useLang } from '@/lib/i18n';
+import { methodHref } from '@/lib/methodHref';
 import { resolveDownloadLinks } from '@/lib/releases';
 import { useDialogFocus } from '@/lib/useDialogFocus';
 import Markdown from './Markdown';
@@ -14,7 +15,7 @@ export default function MethodDrawer({ slug, label = 'О данных и мет�
   const lang = useLang();
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<{ url: string; text: string | null } | null>(null);
-  const url = `/content/methods/${lang === 'be' ? 'be/' : ''}${slug}.md`;
+  const url = methodHref(slug, lang);
   const content = result?.url === url ? result : null;
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -58,7 +59,7 @@ export default function MethodDrawer({ slug, label = 'О данных и мет�
                   {t('Повторить')}
                 </button>
               </>
-            ) : <Markdown text={content.text} />}
+            ) : <Markdown headingOffset={1} text={content.text} />}
           </div>
         </div>,
         document.body,

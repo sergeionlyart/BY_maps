@@ -1,6 +1,7 @@
 'use client';
 
-import ArtifactDownload from './ArtifactDownload';
+import ArtifactDownload, { ArtifactStudyLink } from './ArtifactDownload';
+import styles from './ArtifactPage.module.css';
 import Link from 'next/link';
 import { RESEARCH } from '@/lib/research';
 import { releaseFor, releasesForPage } from '@/lib/releases';
@@ -8,8 +9,6 @@ import Markdown from '@/components/Markdown';
 import AuthorCard from '@/components/AuthorCard';
 import { useT, useLang, useLocalizedHref } from '@/lib/i18n';
 
-const forecast = releaseFor('forecast');
-const pyramid = releaseFor('pyramid');
 const example = releaseFor('zipf');
 
 const PROMPTS = [
@@ -31,65 +30,65 @@ const PROMPTS = [
   },
 ];
 
+function CatalogCard({ slug, code, title, description }: {
+  slug: string;
+  code: string;
+  title: string;
+  description?: string;
+}) {
+  const t = useT();
+  const p = useLocalizedHref();
+  const releases = releasesForPage(slug);
+
+  return (
+    <div className="card">
+      <div className="card-code">{code}{slug === 'forecast' ? ' ' : ' · '}v{releases[0].version}</div>
+      <h3 className="card-title">{title}</h3>
+      {description && <p>{description}</p>}
+      <div className={`card-foot ${styles.actions}`}>
+        {releases.map((release) => (
+          <ArtifactDownload key={release.file} release={release} />
+        ))}
+        <Link href={p(`/artifacts/${slug}`)}>{t('версии и состав')}</Link>
+        <ArtifactStudyLink slug={slug} />
+      </div>
+    </div>
+  );
+}
+
 export default function ArtifactsIndexBody({ introBody }: { introBody: string }) {
   const t = useT();
   const lang = useLang();
-  const p = useLocalizedHref();
   const published = RESEARCH.filter((r) => r.status === 'published' && r.artifact);
 
   return (
-    <div className="page">
+    <main className={`page ${styles.artifacts}`}>
       <article className="content">
         <Markdown text={introBody} />
       </article>
 
       <h2>{t('Каталог пакетов')}</h2>
-      <p className="page-lead" style={{ fontSize: 14 }}>
+      <p className="page-lead">
         {t('Машиночитаемый каталог со всеми версиями и контрольными суммами — ')}
         <a href="/artifacts/catalog.json">catalog.json</a>
         {t('; внешние суммы для быстрой проверки целостности — ')}
         <a href="/artifacts/checksums.txt">checksums.txt</a>{' '}
         (<code>sha256sum -c checksums.txt</code>).
       </p>
-      <div className="cards">
-        <div className="card">
-          <div className="card-code">{t('Прогноз')} · v2026.4 · {t('пакет')} v{forecast.version}</div>
-          <div className="card-title">{t('Прогноз населения 2026–2075 (уровни 0–3; ряды official/adjusted; вероятностный веер)')}</div>
-          <p>{t('CCMPP + Гамильтон–Перри + доли городов, 3 сценария; вероятностный веер — сеяный Монте-Карло СКР/ОПЖ, калиброванный по 80% PI WPP (уровни 0–1); ряд adjusted — поправка на незарегистрированную эмиграцию 2020–2026 (WP-F3); три бэктеста с гейтами.')}</p>
-          <div className="card-foot">
-            <ArtifactDownload release={forecast} />
-            {' · '}
-            <Link href={p('/artifacts/forecast')}>{t('версии и состав')}</Link>
-            {' · '}
-            <Link href={p('/map')}>{t('живая версия (слайдер за 2026)')}</Link>
-          </div>
-        </div>
-        <div className="card">
-          <div className="card-code">INF-11 · v{pyramid.version}</div>
-          <div className="card-title">{t('Возрастно-половая пирамида,')} 1959–2075</div>
-          <div className="card-foot">
-            <ArtifactDownload release={pyramid} />
-            {' · '}
-            <Link href={p('/artifacts/pyramid')}>{t('версии и состав')}</Link>
-            {' · '}
-            <Link href={p('/pyramid')}>{t('живая версия')}</Link>
-          </div>
-        </div>
+      <div className={`cards ${styles.catalog}`}>
+        <CatalogCard
+          slug="forecast"
+          code={`${t('Прогноз')} · v2026.4 · ${t('пакет')}`}
+          title={t('Прогноз населения 2026–2075 (уровни 0–3; ряды official/adjusted; вероятностный веер)')}
+          description={t('CCMPP + Гамильтон–Перри + доли городов, 3 сценария; вероятностный веер — сеяный Монте-Карло СКР/ОПЖ, калиброванный по 80% PI WPP (уровни 0–1); ряд adjusted — поправка на незарегистрированную эмиграцию 2020–2026 (WP-F3); три бэктеста с гейтами.')}
+        />
+        <CatalogCard
+          slug="pyramid"
+          code="INF-11"
+          title={`${t('Возрастно-половая пирамида,')} 1959–2075`}
+        />
         {published.map((r) => (
-          <div key={r.slug} className="card">
-            <div className="card-code">{r.code} · v{r.artifact!.version}</div>
-            <div className="card-title">{t(r.title)}</div>
-            <div className="card-foot">
-              {releasesForPage(r.slug).map((release) => (
-                <span key={release.file}>
-                  <ArtifactDownload release={release} />{' · '}
-                </span>
-              ))}
-              <Link href={p(`/artifacts/${r.slug}`)}>{t('версии и состав')}</Link>
-              {' · '}
-              <Link href={p(`/research/${r.slug}`)}>{t('живая версия')}</Link>
-            </div>
-          </div>
+          <CatalogCard key={r.slug} slug={r.slug} code={r.code} title={t(r.title)} />
         ))}
       </div>
 
@@ -164,6 +163,6 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt  # shapely py
       </p>
 
       <AuthorCard variant="callout" lang={lang} />
-    </div>
+    </main>
   );
 }

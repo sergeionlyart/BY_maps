@@ -1,39 +1,28 @@
 'use client';
 
-import ArtifactDownload from './ArtifactDownload';
-import Link from 'next/link';
-import { useT, useLocalizedHref } from '@/lib/i18n';
-import { releaseFor } from '@/lib/releases';
-
-const current = releaseFor('access');
+import ArtifactPage from './ArtifactPage';
+import { useT } from '@/lib/i18n';
 
 export default function AccessArtifactBody() {
   const t = useT();
-  const p = useLocalizedHref();
   return (
-    <div className="page">
-      <div className="page-breadcrumb">
-        <Link href={p('/artifacts')}>{t('Артефакты')}</Link> · INF-04
-      </div>
-      <h1>{t('Пакет: Транспортная доступность и «тень Минска»')}</h1>
-      <p className="page-lead">
-        {t('Травел-таймы 118 райцентров до Минска, облцентров и переходов с ЕС по дорожному графу OSM (выгрузка 2026-07-10, md5 в реестре), пояса доступности, немонотонный профиль динамики 2015–2025 и регрессия с зарплатным контролем INF-03. Конвейер стартует с завендоренного графа; Дейкстра и OLS детерминированы.')}
-      </p>
-
-      <h2>{t('Версии')}</h2>
-      <div className="card">
-        <div className="card-code">v{current.version} · 2026-07-11 · {t('git-тег')} artifact-access-v{current.version}</div>
-        <p>
-          {t('Первый релиз. «Тень Минска» в сырых медианах: кольцо 1,5–2,5 ч — дно (−14,2%), дальняя периферия — −12,5%; после контроля зарплаты пояса статистически слабы. Граница: 13 легковых переходов (2019) → 4 (надир 2024–2025) → 6 (июль 2026). 17 контрольных метрик.')}
-        </p>
-        <div className="card-foot">
-          <ArtifactDownload release={current} />
-        </div>
-      </div>
-
-      <h2>{t('Состав')}</h2>
-      <pre><code>{`${current.directory}/
-├── README.md · AGENT.md · LIMITATIONS.md · PROVENANCE.md · CHANGELOG.md
+    <ArtifactPage
+      slug="access"
+      code="INF-04"
+      title={t('Пакет: Транспортная доступность и «тень Минска»')}
+      lead={t('Травел-таймы 118 райцентров до Минска, облцентров и переходов с ЕС по дорожному графу OSM (выгрузка 2026-07-10, md5 в реестре), пояса доступности, немонотонный профиль динамики 2015–2025 и регрессия с зарплатным контролем INF-03. Конвейер стартует с завендоренного графа; Дейкстра и OLS детерминированы.')}
+      current={{
+        date: '2026-07-11',
+        note: t('Первый релиз. «Тень Минска» в сырых медианах: кольцо 1,5–2,5 ч — дно (−14,2%), дальняя периферия — −12,5%; после контроля зарплаты пояса статистически слабы. Граница: 13 легковых переходов (2019) → 4 (надир 2024–2025) → 6 (июль 2026). 17 контрольных метрик.'),
+      }}
+      verification={{
+        runtime: 'только стандартная библиотека Python >= 3.10',
+        output: `# == 1/3 Травел-таймы (Дейкстра), пояса, профиль, регрессия ==
+# == 2/3 Инварианты ==
+# == 3/3 Сверка с заявленными результатами ==
+# Все 17 контрольных метрик воспроизведены в допусках.`,
+      }}
+      contents={`├── README.md · AGENT.md · LIMITATIONS.md · PROVENANCE.md · CHANGELOG.md
 ├── manifest.json                    машиночитаемое описание (sha256, допуски)
 ├── sources/registry.csv             OSM: версия PBF, md5, параметры графа
 ├── sources/registry_border.csv      источники статусов погранпереходов
@@ -45,20 +34,7 @@ export default function AccessArtifactBody() {
 ├── params/assumptions.yaml          допущения с обоснованиями
 ├── code/run.sh                      единственная точка входа (~1–2 мин)
 ├── web/public/data/access.json · data/curated/travel_times.csv   итоги
-└── checks/                          инварианты, ожидаемые результаты, chksums`}</code></pre>
-
-      <h2>{t('Быстрая проверка')}</h2>
-      <pre><code>{`unzip ${current.file} && cd ${current.directory}
-bash code/run.sh          # только стандартная библиотека Python >= 3.10
-# == 1/3 Травел-таймы (Дейкстра), пояса, профиль, регрессия ==
-# == 2/3 Инварианты ==
-# == 3/3 Сверка с заявленными результатами ==
-# Все 17 контрольных метрик воспроизведены в допусках.`}</code></pre>
-
-      <p className="hint">
-        {t('Живая версия — ')}<Link href={p('/research/access')}>{p('/research/access')}</Link>
-        {t('; методика — кнопка «О данных и методике» на странице исследования.')}
-      </p>
-    </div>
+└── checks/                          инварианты, ожидаемые результаты, chksums`}
+    />
   );
 }

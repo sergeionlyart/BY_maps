@@ -6,8 +6,10 @@ import { formatNumber } from '@/lib/series';
 import { CAT } from '@/lib/scales';
 import { useT, useLang } from '@/lib/i18n';
 import { mapHref, replaceViewParams } from '@/lib/navigation';
-import { releaseFor } from '@/lib/releases';
+import styles from './PilotViews.module.css';
 import MethodDrawer from './MethodDrawer';
+
+const decimal = (n: number) => n.toFixed(1).replace('.', ',');
 
 interface AgingRec {
   median2009: number | null;
@@ -204,8 +206,8 @@ function Pyramid({ rec, groups }: { rec: AgingRec; groups: string[] }) {
     return () => ro.disconnect();
   }, []);
 
-  const rowH = 15;
-  const M = { top: 20, bottom: 6, center: 46 };
+  const rowH = 13;
+  const M = { top: 32, bottom: 6, center: 52 };
   const height = groups.length * rowH + M.top + M.bottom;
   const half = (width - M.center) / 2;
 
@@ -236,8 +238,9 @@ function Pyramid({ rec, groups }: { rec: AgingRec; groups: string[] }) {
   return (
     <div className="chart-svg-wrap" ref={wrapRef}>
       <svg width={width} height={height} role="img" aria-label={t('возрастно-половая пирамида')}>
-        <text x={cxL - 4} y={12} textAnchor="end" fontSize="10.5" fill={CAT[0]}>{t('мужчины')}</text>
-        <text x={cxR + 4} y={12} fontSize="10.5" fill={CAT[3]}>{t('женщины')}</text>
+        <text x={0} y={14} fontSize="13" fill="var(--ink-2)">{t('мужчины')}</text>
+        <text x={width} y={14} textAnchor="end" fontSize="13" fill="var(--ink-2)">{t('женщины')}</text>
+        <text x={width / 2} y={14} textAnchor="middle" fontSize="13" fill="var(--text-muted)">2019</text>
         {groups.map((g, i) => (
           <g key={g} opacity={hoverRow == null || hoverRow === i ? 1 : 0.55}>
             <rect
@@ -250,7 +253,7 @@ function Pyramid({ rec, groups }: { rec: AgingRec; groups: string[] }) {
               width={len(rec.pyramid2019.f[i])} height={rowH - 3}
               fill={CAT[3]}
             />
-            <text x={cxL + M.center / 2} y={rowY(i) + rowH - 4} textAnchor="middle" fontSize="9.5" fill="var(--muted)">
+            <text x={cxL + M.center / 2} y={rowY(i) + rowH - 2} textAnchor="middle" fontSize="11" fill="var(--ink-2)">
               {g}
             </text>
             <rect
@@ -287,7 +290,6 @@ function rowY_export(i: number, n: number, rowH: number, top: number) {
 }
 
 export default function AgingView() {
-  const current = releaseFor('aging');
   const t = useT();
   const [aging, setAging] = useState<AgingData | null>(null);
   const [geo, setGeo] = useState<GeoFeature[] | null>(null);
@@ -329,67 +331,84 @@ export default function AgingView() {
     replaceViewParams({ sel: id });
   };
 
+  const be = lang === 'be';
+  const labels = {
+    share65: t('Доля 65+'),
+    median: be ? 'Медыяна' : 'Медиана',
+    years: `${t('Порог')} ${aging.threshold}%`,
+  };
+  const title = {
+    share65: be ? 'Доля жыхароў ва ўзросце ад 65 гадоў' : 'Доля жителей 65 лет и старше',
+    median: t('Медианный возраст'),
+    years: t(MODES.years.label),
+  };
+  const change = rec.share65_2009 == null ? null : rec.share65_2019 - rec.share65_2009;
+
   return (
-    <div>
-      <div className="controls" style={{ marginBottom: 6 }}>
-        <div className="control-group">
-          <span className="control-label">{t('Показатель')}</span>
-          <div className="seg">
-            {(Object.keys(MODES) as Mode[]).map((k) => (
-              <button key={k} className={k === mode ? 'on' : ''} onClick={() => setMode(k)}>
-                {t(MODES[k].label)}
-              </button>
-            ))}
-          </div>
+    <div className={styles.aging}>
+      <div className={styles.toolbar}>
+        <div className={styles.options} role="group" aria-label={t('Показатель')}>
+          {(Object.keys(MODES) as Mode[]).map((k) => (
+            <button type="button" key={k} aria-pressed={k === mode} onClick={() => setMode(k)}>
+              {labels[k]}
+            </button>
+          ))}
         </div>
         <MethodDrawer slug="aging" />
-        <a className="btn" href={current.href} download>
-          {t('⬇ Проверяемый пакет (ZIP)')} · {current.sizeLabel}
-        </a>
       </div>
 
-      <div className="stat-row">
-        <div className="stat-tile">
-          <div className="st-label">{t('Естественная убыль при нулевой миграции')}</div>
-          <div className="st-value">{stats.negative} {t('из')} {stats.total}</div>
-          <div className="st-delta">{t('районов; сценарий:')} {aging.counterfactual}</div>
-        </div>
-        <div className="stat-tile">
-          <div className="st-label">{t('Пересекут')} {aging.threshold}{t('% доли 65+ за 60 лет')}</div>
-          <div className="st-value">{stats.crossing}</div>
-          <div className="st-delta">{t('районов, из них')} {stats.soon} — {t('в ближайшие 20 лет')}</div>
-        </div>
-        <div className="stat-tile">
-          <div className="st-label">{t('Самый «старый» район, 2019')}</div>
-          <div className="st-value">{names[stats.oldest[0]] ?? stats.oldest[0]}</div>
-          <div className="st-delta">{stats.oldest[1].share65_2019}{t('% жителей — 65 лет и старше')}</div>
-        </div>
-      </div>
-
-      <div className="grid-2">
-        <div className="chart-block">
-          <div className="chart-title">{t(MODES[mode].label)} {t('по районам (клик — выбрать район)')}</div>
-          <AgingChoro geo={geo} aging={aging} names={names} mode={mode} selected={selId} onSelect={select} />
-        </div>
-
-        <div className="chart-block">
-          <div className="chart-title">
-            {t('Пирамида:')} {names[selId] ?? selId}
-            {' · '}
-            <a href={mapHref(selId, lang)}>{t('показать на карте')}</a>
+      <div className={styles.agingLayout}>
+        <section className={styles.card}>
+          <h2>{title[mode]}</h2>
+          <p className={styles.caption}>
+            {mode === 'years'
+              ? (be ? 'Мадэль без міграцыі ад 2019 года' : 'Модель без миграции с 2019 года')
+              : (be ? 'Перапіс 2019 года' : 'Перепись 2019 года')}
+            {'  /  '}
+            {mode === 'share65' ? (be ? '% насельніцтва раёна' : '% населения района') : t('лет')}
+          </p>
+          <div className={styles.map}>
+            <AgingChoro geo={geo} aging={aging} names={names} mode={mode} selected={selId} onSelect={select} />
           </div>
-          <div className="controls" style={{ margin: '2px 0 6px' }}>
-            <select value={selId} onChange={(e) => select(e.target.value)} aria-label={t('территория')}>
-              <optgroup label={t('Районы')}>
-                {raionIds.map((id) => <option key={id} value={id}>{names[id] ?? id}</option>)}
-              </optgroup>
-              <optgroup label={t('Области и города')}>
-                {otherIds.map((id) => <option key={id} value={id}>{names[id] ?? id}</option>)}
-              </optgroup>
-            </select>
+          <p className={styles.attribution}>geoBoundaries (CC BY 3.0) · © OpenStreetMap contributors (ODbL)</p>
+        </section>
+
+        <section className={styles.card}>
+          <select value={selId} onChange={(e) => select(e.target.value)} aria-label={t('территория')}>
+            <optgroup label={t('Районы')}>
+              {raionIds.map((id) => <option key={id} value={id}>{names[id] ?? id}</option>)}
+            </optgroup>
+            <optgroup label={t('Области и города')}>
+              {otherIds.map((id) => <option key={id} value={id}>{names[id] ?? id}</option>)}
+            </optgroup>
+          </select>
+          <div className={styles.comparison}>
+            <strong>{decimal(rec.share65_2019)} %</strong>
+            {change != null && (
+              <span style={{ color: change > 0 ? 'var(--pos)' : change < 0 ? 'var(--neg)' : undefined }}>
+                {change === 0 ? (be ? 'Без змен' : 'Без изменений') : (
+                  <>{change > 0 ? 'Рост на' : (be ? 'Зніжэнне на' : 'Снижение на')} {decimal(Math.abs(change))} п. п.</>
+                )}
+              </span>
+            )}
           </div>
+          <p>
+            {be ? 'Жыхары ад 65 гадоў у 2019 годзе.' : 'Жители 65+ в 2019 году.'}
+            {rec.share65_2009 != null && (
+              <> {be ? 'У 2009 годзе іх доля складала' : 'В 2009 году их доля составляла'} {decimal(rec.share65_2009)}%.</>
+            )}
+          </p>
+          <h2 className={styles.divider}>{be ? 'Узроставая піраміда' : 'Возрастная пирамида'}</h2>
           <Pyramid rec={rec} groups={aging.ageGroups} />
-        </div>
+          <p className={styles.divider}>
+            {t('Медианный возраст')}{' · '}
+            {rec.median2009 != null && <>2009 — {decimal(rec.median2009)} · </>}
+            2019 — {decimal(rec.median2019)}
+          </p>
+          <div className="chart-title">
+            <a href={mapHref(selId, lang)}>{names[selId] ?? selId} · {t('показать на карте')}</a>
+          </div>
+        </section>
       </div>
 
       <div className="stat-row">
@@ -400,13 +419,6 @@ export default function AgingView() {
             <div className={`st-delta ${rec.median2019 > rec.median2009 ? 'down' : 'up'}`}>
               {rec.median2009} {t('в 2009')} → {(rec.median2019 - rec.median2009) >= 0 ? '+' : ''}{(rec.median2019 - rec.median2009).toFixed(1)} {t('за десятилетие')}
             </div>
-          )}
-        </div>
-        <div className="stat-tile">
-          <div className="st-label">{t('Доля 65+')}</div>
-          <div className="st-value">{rec.share65_2019}%</div>
-          {rec.share65_2009 != null && (
-            <div className="st-delta">{rec.share65_2009}{t('% в 2009')}</div>
           )}
         </div>
         <div className="stat-tile">
@@ -426,6 +438,24 @@ export default function AgingView() {
           <div className="st-label">{t('Естественная динамика')}</div>
           <div className="st-value">{rec.naturalCagr != null ? `${rec.naturalCagr > 0 ? '+' : ''}${rec.naturalCagr}%` : '—'}</div>
           <div className="st-delta">{t('в год, 2019–2039, при нулевой миграции')}</div>
+        </div>
+      </div>
+
+      <div className="stat-row">
+        <div className="stat-tile">
+          <div className="st-label">{t('Естественная убыль при нулевой миграции')}</div>
+          <div className="st-value">{stats.negative} {t('из')} {stats.total}</div>
+          <div className="st-delta">{t('районов; сценарий:')} {aging.counterfactual}</div>
+        </div>
+        <div className="stat-tile">
+          <div className="st-label">{t('Пересекут')} {aging.threshold}{t('% доли 65+ за 60 лет')}</div>
+          <div className="st-value">{stats.crossing}</div>
+          <div className="st-delta">{t('районов, из них')} {stats.soon} — {t('в ближайшие 20 лет')}</div>
+        </div>
+        <div className="stat-tile">
+          <div className="st-label">{t('Самый «старый» район, 2019')}</div>
+          <div className="st-value">{names[stats.oldest[0]] ?? stats.oldest[0]}</div>
+          <div className="st-delta">{stats.oldest[1].share65_2019}{t('% жителей — 65 лет и старше')}</div>
         </div>
       </div>
 

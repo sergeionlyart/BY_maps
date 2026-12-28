@@ -13,15 +13,15 @@ export default function MethodologyTabs({ method, sources }: { method: string; s
   return (
     <section id="podrobno" className="method-tabs">
       <div className="seg" style={{ margin: '8px 0 14px' }}>
-        <button className={tab === 'method' ? 'on' : ''} onClick={() => setTab('method')}>
+        <button aria-pressed={tab === 'method'} className={tab === 'method' ? 'on' : ''} onClick={() => setTab('method')}>
           {t('Методика обработки')}
         </button>
-        <button className={tab === 'sources' ? 'on' : ''} onClick={() => setTab('sources')}>
+        <button aria-pressed={tab === 'sources'} className={tab === 'sources' ? 'on' : ''} onClick={() => setTab('sources')}>
           {t('Источники данных')}
         </button>
       </div>
       <article className="content">
-        <Markdown text={tab === 'method' ? method : sources} />
+        <Markdown headingOffset={1} text={tab === 'method' ? method : sources} />
       </article>
     </section>
   );

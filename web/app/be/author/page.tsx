@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <div className="page author-page">
+    <main className="page author-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }} />
       <AuthorLanding lang="be" />
       <div className="author-bio">
@@ -23,6 +23,6 @@ export default function Page() {
           <Markdown text={c.body} />
         </article>
       </div>
-    </div>
+    </main>
   );
 }

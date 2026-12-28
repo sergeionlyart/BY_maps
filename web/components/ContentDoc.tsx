@@ -18,7 +18,7 @@ export default function ContentDoc({ body, toc = false, lang = 'ru', footer, art
   // В статье H1 идёт перед навигацией, в остальных документах остаётся в Markdown.
   const title = articlesNav ? body.match(/^\s*#[ \t]+(.+)/) : null;
   return (
-    <div className={articlesNav ? 'page content-page article-page' : 'page content-page'} lang={lang}>
+    <main className={articlesNav ? 'page content-page article-page' : 'page content-page'} lang={lang}>
       {title && <h1 id="article-title" className="article-title">{title[1]}</h1>}
       {(articlesNav || h2.length > 1) && (
         <nav className="content-toc" aria-label={lang === 'be' ? 'Артыкулы і змест' : 'Статьи и содержание'}>
@@ -39,6 +39,6 @@ export default function ContentDoc({ body, toc = false, lang = 'ru', footer, art
         <Markdown text={title ? body.slice(title[0].length) : body} />
       </article>
       {footer}
-    </div>
+    </main>
   );
 }

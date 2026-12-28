@@ -101,7 +101,8 @@ export default function GridMap({
       attributionControl: false,
       dragRotate: false,
       pitchWithRotate: false,
-      minZoom: 4.5,
+      // На телефоне при ширине 320 px вся страна помещается на зуме около 3.6.
+      minZoom: 3,
       maxZoom: 10,
     });
     map.touchZoomRotate.disableRotation();
@@ -417,7 +418,7 @@ export default function GridMap({
       const lats = centroidTrack.map((p) => p.lat);
       map.fitBounds(
         [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]],
-        { padding: 120, duration: 500, maxZoom: 9 },
+        { padding: Math.min(120, Math.floor(divRef.current!.clientHeight / 4)), duration: 500, maxZoom: 9 },
       );
     } else {
       map.fitBounds(BOUNDS, { padding: 16, duration: 500 });
@@ -427,7 +428,7 @@ export default function GridMap({
 
   useEffect(syncLayers);
 
-  return <div ref={divRef} className="gv-map" role="img" aria-label="Карта расселения Беларуси по сетке 1 км" />;
+  return <div ref={divRef} className="gv-map" role="img" aria-label={lang === 'be' ? 'Карта рассялення Беларусі па сетцы 1 км' : 'Карта расселения Беларуси по сетке 1 км'} />;
 }
 
 /** Полупрозрачная лента коридора погрешности вокруг трека: по сегменту

@@ -1,0 +1,88 @@
+.study {
+  padding: var(--space-24) var(--space-20) var(--space-48);
+}
+
+.study.wide { max-width: 1240px; }
+
+.study .crumb, .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-12);
+  align-items: baseline;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.meta { margin: var(--space-12) 0; gap: var(--space-8); }
+.wide .meta { margin-bottom: var(--space-24); }
+.meta a { font-weight: 600; }
+
+.study .crumb a, .meta a, .notes a, .intro summary {
+  color: var(--text-link);
+  text-underline-offset: 3px;
+}
+
+.study .heading {
+  font-size: clamp(30px, 3vw, 36px);
+  line-height: 1.22;
+  margin: var(--space-12) 0;
+}
+
+.finding {
+  margin: var(--space-8) 0;
+  max-width: 88ch;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.wide .finding { margin-bottom: var(--space-24); }
+
+.notes, .guide {
+  color: var(--ink-2);
+  max-width: 92ch;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.notes { margin-bottom: var(--space-16); }
+.notes p, .guide p { margin: var(--space-8) 0; }
+.notes a { margin-right: var(--space-16); font-size: 15px; }
+.intro { margin: 0 0 var(--space-24); max-width: 85ch; }
+.intro summary { cursor: pointer; width: fit-content; }
+.study .guide h2 { font-size: 22px; color: var(--ink); }
+.study .package {
+  display: flex;
+  align-items: center;
+  padding: var(--space-20);
+  gap: var(--space-12) var(--space-20);
+  border-radius: var(--radius-12);
+  background: var(--tint);
+  color: var(--ink-2);
+  font-size: 16px;
+}
+.package > a { font-size: 20px; font-weight: 600; }
+.package > span:last-child { margin-left: auto; }
+.study .package a[download] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-48);
+  padding: 8px 20px;
+  border-radius: var(--radius-8);
+  color: var(--on-accent);
+  background: var(--accent);
+  font-weight: 600;
+}
+
+.study :is(.crumb, .intro) :focus-visible,
+.notes a:focus-visible, .meta a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .study { padding-top: var(--space-16); }
+  .finding { font-size: 16px; line-height: 1.5; }
+  .study .crumb { gap: var(--space-4) var(--space-8); }
+  .study .package { gap: var(--space-12); }
+  .package > span:last-child, .package a[download] { width: 100%; }
+}
