@@ -1,74 +1,56 @@
-import { readdirSync, readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import catalog from '../public/artifacts/catalog.json';
-import { absUrl, altFor, ruTwin } from '../lib/seo';
+import { absUrl, ruTwin } from '../lib/seo';
+import { readExport, parseExport, checkExport } from './export-check';
 
-// Читаем готовый экспорт независимо от генератора sitemap и данных гидратации.
-test('sitemap, HTML и обход обычных ссылок от каждой главной совпадают', async ({ page }) => {
-  const files = readdirSync('out', { recursive: true, encoding: 'utf8' })
-    .filter(file => file.endsWith('.html') && !/^(404|_not-found|google[a-f0-9]+)\.html$/.test(file));
-  const html = files.map(file => ({
-    path: file === 'index.html' ? '/' : '/' + file.slice(0, -5),
-    body: readFileSync('out/' + file, 'utf8'),
-  }));
-  const xml = readFileSync('out/sitemap.xml', 'utf8');
-  const { entries, pages } = await page.evaluate(({ html, xml, origin }) => {
-    const parser = new DOMParser();
-    const sitemap = parser.parseFromString(xml, 'application/xml');
-    const entries = Array.from(sitemap.getElementsByTagName('url'), url => ({
-      loc: url.querySelector('loc')!.textContent!,
-      languages: Object.fromEntries(Array.from(url.querySelectorAll('[hreflang]'), link =>
-        [link.getAttribute('hreflang'), link.getAttribute('href')])),
-    }));
-    const pages = html.map(({ path, body }) => {
-      const doc = parser.parseFromString(body, 'text/html');
-      const links = Array.from(doc.querySelectorAll('a[href]'))
-        .filter(a => !a.closest('.lang-switch'))
-        .map(a => new URL(a.getAttribute('href')!, origin + path))
-        .filter(url => url.origin === origin)
-        .map(url => url.pathname);
-      const downloads = Array.from(doc.querySelectorAll('.page-breadcrumb a[download]'),
-        a => a.getAttribute('href'));
-      return { path, links, downloads };
-    });
-    return { entries, pages };
-  }, { html, xml, origin: catalog.base_url });
-
-  const paths = pages.map(p => p.path);
-  expect(paths).toContain('/');
-  expect(paths).toContain('/be');
-  // Сортированные списки также обнаруживают повтор URL.
-  expect(entries.map(e => e.loc).sort()).toEqual(paths.map(absUrl).sort());
-  for (const { loc, languages } of entries) {
-    const { ru, be } = altFor(new URL(loc).pathname).languages;
-    expect(languages, loc).toEqual({ ru: absUrl(ru), be: absUrl(be) });
-  }
-
-  const graph = new Map(pages.map(p => [p.path, p.links]));
-  for (const home of ['/', '/be']) {
-    const local = new Set(paths.filter(p => home === '/' ? p === ruTwin(p) : p !== ruTwin(p)));
-    const seen = new Set([home]);
-    for (const path of seen) {
-      for (const link of graph.get(path)!) {
-        if (local.has(link)) seen.add(link);
-      }
-    }
-    expect([...local].filter(p => !seen.has(p)), 'Недостижимы от ' + home).toEqual([]);
-  }
-
-  for (const { path, links, downloads } of pages) {
-    for (const link of links) {
-      if (graph.has(link)) {
-        expect(link === ruTwin(link), path + ' → ' + link).toBe(path === ruTwin(path));
-      }
-    }
+test('sitemap, HTML и обход обычных ссылок от каждой главной совпадают', { tag: '@ci' }, async ({ page }) => {
+  const { html, xml, files } = readExport();
+  const snapshot = await page.evaluate(parseExport, { html, xml });
+  const graph = checkExport(snapshot, files);
+  for (const { path, downloads } of snapshot.pages) {
     const route = ruTwin(path);
     if (!route.startsWith('/research/')) continue;
     const releases = catalog.packages.filter(pkg => pkg.research_url === absUrl(route));
-    expect(releases.length, path).toBeGreaterThan(0);
-    expect(links, path).toContain(path.replace('/research/', '/artifacts/'));
-    expect(downloads.sort(), path).toEqual(releases.map(pkg => new URL(pkg.url).pathname).sort());
+    expect(releases.length, path + ' — нет пакета в каталоге').toBeGreaterThan(0);
+    expect(graph.get(path), path + ' — переход к пакету').toContain(path.replace('/research/', '/artifacts/'));
+    expect(downloads.sort(), path + ' — версии ZIP').toEqual(releases.map(pkg => new URL(pkg.url).pathname).sort());
   }
+});
+
+test('диагностика ошибок экспорта указывает адрес и причину', { tag: '@ci' }, async ({ page }) => {
+  // Меняем только снимок в памяти. Файлы out/ могут читать соседние тесты.
+  const { html, xml, files } = readExport();
+  const snapshot = await page.evaluate(parseExport, { html, xml });
+  const path = '/be/research/aging';
+  const pageInfo = snapshot.pages.find(p => p.path === path)!;
+  const entry = snapshot.entries.find(e => e.loc === absUrl(path))!;
+  const brokenPage = (patch: Partial<typeof pageInfo>) => () => checkExport({
+    ...snapshot, pages: snapshot.pages.map(p => p === pageInfo ? { ...p, ...patch } : p),
+  }, files);
+  const cases: [Partial<typeof pageInfo>, string][] = [
+    [{ lang: 'ru' }, 'html lang'],
+    [{ canonical: [absUrl('/research/aging')] }, 'canonical'],
+    [{ languages: [...pageInfo.languages, pageInfo.languages[0]] }, 'hreflang'],
+    [{ main: 2 }, 'main'],
+    [{ h1: 0 }, 'H1'],
+    [{ title: '' }, 'H1'],
+    [{ links: [{ href: '/be/missing', languageSwitch: false }] }, '/be/missing'],
+    [{ links: [{ href: '/content/methods', languageSwitch: false }] }, '/content/methods'],
+    [{ links: [{ href: path + '#missing', languageSwitch: false }] }, 'нет якоря'],
+    [{ links: [{ href: '#%ZZ', languageSwitch: false }] }, 'кодировка якоря'],
+  ];
+  for (const [patch, reason] of cases) {
+    expect(brokenPage(patch)).toThrow(new RegExp(path + '.*' + reason));
+  }
+  const sitemap = (entries: typeof snapshot.entries) => () => checkExport({ ...snapshot, entries }, files);
+  expect(sitemap(snapshot.entries.filter(e => e !== entry))).toThrow(path + ' — отсутствует в sitemap');
+  expect(sitemap([...snapshot.entries, entry])).toThrow(path + ' — повтор в sitemap');
+  expect(sitemap(snapshot.entries.map(e => e === entry ? { ...e, languages: [] } : e)))
+    .toThrow(path + ' — hreflang в sitemap');
+  const pages = snapshot.pages.map(p => ({
+    ...p, links: p.links.filter(a => a.href !== path || a.languageSwitch),
+  }));
+  expect(() => checkExport({ ...snapshot, pages }, files)).toThrow(path + ' — нет пути по ссылкам от /be');
 });
 
 test.describe('навигация без JavaScript', () => {

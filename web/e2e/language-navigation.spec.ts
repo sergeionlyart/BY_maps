@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { releaseFor } from '../lib/releases';
 import { RESEARCH } from '../lib/research';
 import be from '../lib/be-dict';
 
@@ -54,34 +55,59 @@ test.describe('сохранение выбора при смене языка', 
     await expect(step).toContainText('6');
   });
 
-  test('карта → старение → карта сохраняет Гомельский район и язык', async ({ page, isMobile }) => {
-    const sel = '?sel=r-homielski';
-    const title = page.locator('.side .terr-title');
-    await page.goto('/be/map' + sel);
-    await expect(title).toHaveText('Гомельскі раён');
-    if (isMobile) await expect(page.locator('.side')).toHaveClass(/sheet-open/);
-    const tabs = page.locator('.side-tabs');
-    await tabs.getByRole('button', { name: 'Урбанізацыя' }).click();
-    await expect(page.locator('.side .src-note a')).toHaveAttribute('href', '/be/research/zipf');
-    await tabs.getByRole('button', { name: 'Тэрыторыя' }).click();
-    const links = page.locator('.side a[href*="/research/"]');
-    await expect(links).toHaveCount(5);
-    for (const slug of ['aging', 'wages', 'access', 'migration', 'nightlights']) {
-      await expect(links.and(page.locator('a[href="/be/research/' + slug + sel + '"]'))).toHaveCount(1);
-    }
-    await page.locator('.side a[href*="/research/aging"]').click();
-    await expect(page).toHaveURL('/be/research/aging' + sel);
-    const option = page.locator('select option[value="r-homielski"]:checked');
-    await expect(option).toHaveText('Гомельскі раён');
-    await switchTo(page, 'ru', '/research/aging' + sel);
-    await expect(option).toHaveText('Гомельский район');
-    await switchTo(page, 'be', '/be/research/aging' + sel);
-    await expect(option).toHaveText('Гомельскі раён');
-    await page.locator('.chart-title a[href="/be/map' + sel + '"]').click();
-    await expect(page).toHaveURL('/be/map' + sel);
-    await expect(title).toHaveText('Гомельскі раён');
-    await expect(title).toBeInViewport();
-  });
+  for (const lang of ['ru', 'be'] as const) {
+    test(lang + ' · район → старение → пакет → возврат на карту', { tag: '@ci' }, async ({ page, isMobile }) => {
+      const by = lang === 'be';
+      const base = by ? '/be' : '';
+      const district = by ? 'Гомельскі раён' : 'Гомельский район';
+      const sel = '?sel=r-homielski';
+      const map = base + '/map' + sel;
+      const study = base + '/research/aging' + sel;
+      const artifact = base + '/artifacts/aging';
+      const title = page.locator('.side .terr-title');
+      await page.goto(map);
+      await expect(page.locator('.map-canvas canvas')).toBeVisible();
+      await expect(title).toHaveText(district);
+      if (isMobile) await expect(page.locator('.side')).toHaveClass(/sheet-open/);
+      const tabs = page.locator('.side-tabs');
+      await tabs.getByRole('button', { name: by ? 'Урбанізацыя' : 'Урбанизация' }).click();
+      await expect(page.locator('.side .src-note a')).toHaveAttribute('href', base + '/research/zipf');
+      await tabs.getByRole('button', { name: by ? 'Тэрыторыя' : 'Территория' }).click();
+      const links = page.locator('.side a[href*="/research/"]');
+      await expect(links).toHaveCount(5);
+      for (const slug of ['aging', 'wages', 'access', 'migration', 'nightlights']) {
+        await expect(links.and(page.locator(`a[href="${base}/research/${slug}${sel}"]`))).toHaveCount(1);
+      }
+      await page.locator(`.side a[href="${study}"]`).click();
+      await expect(page).toHaveURL(study);
+      const option = page.locator('select option[value="r-homielski"]:checked');
+      await expect(option).toHaveText(district);
+      await switchTo(page, by ? 'ru' : 'be', (by ? '' : '/be') + '/research/aging' + sel);
+      await expect(option).toHaveText(by ? 'Гомельский район' : 'Гомельскі раён');
+      await switchTo(page, lang, study);
+      await expect(option).toHaveText(district);
+
+      const current = releaseFor('aging');
+      const link = page.locator(`.page-breadcrumb a[href="${artifact}"]`);
+      await expect(link).toContainText('v' + current.version);
+      await link.click();
+      await expect(page).toHaveURL(artifact);
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+      await expect(page.locator('main h1')).toHaveText(by ? 'Пакет: Старэнне раёнаў' : 'Пакет: Старение районов');
+      const zip = page.locator('main a[download]').first();
+      await expect(zip).toHaveAttribute('href', current.href);
+      await expect(zip).toContainText(current.file);
+      await expect(await page.request.head(current.href)).toBeOK();
+
+      await page.goBack();
+      await expect(page).toHaveURL(study);
+      await expect(option).toHaveText(district);
+      await page.locator(`.chart-title a[href="${map}"]`).click();
+      await expect(page).toHaveURL(map);
+      await expect(title).toHaveText(district);
+      await expect(title).toBeInViewport();
+    });
+  }
 
   test('прямой вход в исследование и смена выбранного района', async ({ page }) => {
     await page.goto('/research/aging?sel=r-homielski');

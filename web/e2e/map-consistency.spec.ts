@@ -15,7 +15,7 @@ async function hoverTerritory(page: Page, x: number, y: number, name: RegExp) {
   await expect.poll(async () => {
     await page.mouse.move(point.x, point.y);
     return (await page.locator('.map-tooltip .tt-name').allTextContents())[0] ?? '';
-  }).toMatch(name);
+  }, { timeout: 10_000, message: 'Геометрия района под курсором — ' + page.url() }).toMatch(name);
   return point;
 }
 
@@ -23,7 +23,7 @@ for (const [path, label, unit] of [
   ['/map', 'Без городских центров', 'чел./км²'],
   ['/be/map', 'Без гарадскіх цэнтраў', 'чал./км²'],
 ]) {
-  test(`${path}: плотность Гомельского района без центра в 2019 году`, async ({ page, isMobile }) => {
+  test(`${path}: плотность Гомельского района без центра в 2019 году`, { tag: '@ci' }, async ({ page, isMobile }) => {
     test.skip(isMobile, 'Наведение на карту и развёрнутая боковая панель требуют десктопного режима');
     await page.goto(`${path}?sel=r-homielski`);
     await expect(page.locator('.timebar input')).toHaveValue('2019');
