@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { Lang } from '@/lib/i18n';
 import type { DistrictSlug } from '@/lib/districts';
@@ -101,7 +102,9 @@ export default function DistrictPage({ slug, lang }: { slug: DistrictSlug; lang:
           <p className={styles.label}>{t('Оценка на 1 января 2026 года', 'Ацэнка на 1 студзеня 2026 года')}</p>
           <strong>{number(last.value)}</strong> {t('человек', 'чалавек')}
           <p>{finding(slug, lang, facts)}</p>
-          <a className="btn primary" href={mapHref(district.id, lang)}>{t('Открыть район на карте', 'Адкрыць раён на карце')} →</a>
+          <Link prefetch={false} className="btn primary" href={mapHref(district.id, lang)}>
+            {t('Открыть район на карте', 'Адкрыць раён на карце')} →
+          </Link>
         </div>
         <figure>
           <figcaption>{t('Население, тыс. человек', 'Насельніцтва, тыс. чалавек')}</figcaption>

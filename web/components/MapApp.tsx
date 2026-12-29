@@ -51,12 +51,7 @@ export default function MapApp({ children, countryForecast }: { children: React.
   const [baseYear, setBaseYear] = useState(1989);
   const [showBorder, setShowBorder] = useState(false);
   const [showCities, setShowCities] = useState(true);
-  // диплинк ?sel=<id> читается синхронно при монтировании - до эффекта,
-  // который синхронизирует выбор обратно в URL
-  const [selectedId, setSelectedId] = useState<string | null>(() =>
-    typeof window === 'undefined'
-      ? null
-      : new URLSearchParams(window.location.search).get('sel'));
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('territory');
   const [pendingYear, setPendingYear] = useState<number | null>(null);
   const [requested, setRequested] = useState(false);
@@ -104,7 +99,18 @@ export default function MapApp({ children, countryForecast }: { children: React.
   // На узком экране панели занимают только область карты. Время и выбор
   // территории остаются доступны даже при входе по прямой ссылке.
   const narrow = useMedia('(max-width: 980px)');
-  const [panel, setPanel] = useState<'settings' | 'chips' | 'card' | null>(selectedId ? 'card' : null);
+  const [panel, setPanel] = useState<'settings' | 'chips' | 'card' | null>(null);
+
+  // При переходе через Link во время рендера в location ещё адрес очерка.
+  // После монтирования URL уже обновлён, а данные карты ещё не загружены.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('sel');
+    if (id) {
+      setSelectedId(id);
+      setPanel('card');
+    }
+  }, []);
+
   const settingsOpen = narrow && (panel === 'settings' || panel === 'chips');
   const showCard = narrow && panel === 'card' && !!data && !!selected;
   const closePanel = () => setPanel(null);
